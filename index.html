@@ -3,267 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0B0E13">
-  <meta name="description" content="ShadowAnalisador — Análisis técnico multi-temporal con confluencia SMC y gestión de riesgo institucional.">
-  <meta name="format-detection" content="telephone=no">
-  <title>ShadowAnalisador</title>
+  <title>Quant Intelligence</title>
+  <meta name="theme-color" content="#080d16">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https: http: wss: ws:; base-uri 'self'; form-action 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    .skip-link{position:absolute;top:-100px;left:10px;z-index:9999;padding:12px 18px;background:#4F8CFF;color:#0B0E13;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none}
-    .skip-link:focus{top:10px}
-    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #4F8CFF;outline-offset:3px}
-    [hidden]{display:none!important}
-    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <!-- Gráficos: TradingView Lightweight Charts™ 5.0.8 (Apache-2.0). Versión fijada. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="5" r="1.8" fill="currentColor"/></svg><span>Quant Intelligence</span><em>modo papel</em></div>
+      <div class="conn" id="conn" role="status" aria-live="polite"></div>
+      <div class="clock mono" id="clock" title="Hora UTC del servidor">--:--:-- UTC</div>
+      <button class="btn ghost" id="alertBtn" type="button" aria-pressed="false">🔕 Alertas</button>
+    </header>
 
-<a class="skip-link" href="#mainContent">Saltar al contenido principal</a>
+    <section class="strip" id="strip" data-state="idle" aria-live="assertive">
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fg" id="ringFg" cx="32" cy="32" r="28" pathLength="100"/></svg>
+      <div class="strip-main">
+        <div class="strip-kicker" id="stripKicker">VIGILANDO</div>
+        <div class="strip-title" id="stripTitle">Sin señal activa</div>
+        <div class="strip-sub" id="stripSub">Analizando XAUUSD, XAGUSD, EURUSD y BTCUSD</div>
+      </div>
+      <div class="strip-count mono" id="stripCount" aria-hidden="true"></div>
+    </section>
 
-<noscript>
-  <div style="padding:48px 24px;text-align:center;color:#F1F5F9;background:#0B0E13;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px">
-    <h1 style="margin:0;font-size:22px;font-weight:700">ShadowAnalisador</h1>
-    <p style="margin:0;max-width:480px;font-size:14px;color:#94A3B8">Este panel requiere JavaScript habilitado para cargar datos de mercado, calcular el consenso multi-temporal y renderizar el gráfico.</p>
+    <nav class="nav" id="nav" aria-label="Principal"></nav>
+    <main id="view" tabindex="-1"></main>
+    <footer class="foot">Gráficos: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ · Datos: <a href="https://biquote.io" target="_blank" rel="noopener">BiQuote</a> (precio medio, solo tick volume) · Las operaciones son <b>virtuales</b>; esto no es asesoramiento financiero.</footer>
   </div>
-</noscript>
-
-<header class="top" role="banner">
-  <div class="top-inner">
-    <div class="brand" aria-label="ShadowAnalisador">
-      <span class="brand-mark" aria-hidden="true">S</span>
-      <span class="brand-text">
-        <strong>Shadow</strong>
-        <span class="brand-pro">Analisador</span>
-      </span>
-    </div>
-    <nav class="symbols" id="symbolBar" role="toolbar" aria-label="Seleccionar mercado"></nav>
-    <div class="status" role="status" aria-live="polite" aria-atomic="true">
-      <span class="dot" id="statusDot" aria-hidden="true"></span>
-      <span id="statusText">Conectando…</span>
-    </div>
-  </div>
-</header>
-
-<main id="mainContent" class="dashboard">
-
-  <section class="price-card card" aria-labelledby="price-label">
-    <header class="card-head">
-      <span class="card-label" id="price-label">Precio</span>
-      <span id="sessionBadge" class="session-badge neutral">—</span>
-    </header>
-    <div id="priceBig" class="price-big" role="status" aria-live="polite" aria-atomic="true">—</div>
-    <div class="price-meta">
-      <span id="priceChg" class="price-chg" aria-live="polite"></span>
-      <span id="priceSub" class="price-sub"></span>
-    </div>
-  </section>
-
-  <section class="verdict-card card" id="verdictCard" aria-labelledby="verdict-label">
-    <header class="card-head">
-      <span class="card-label" id="verdict-label">Veredicto de operación</span>
-    </header>
-    <div class="verdict-content" role="status" aria-live="polite" aria-atomic="true">
-      <div id="verdictBadge" class="verdict-badge wait">
-        <span class="verdict-icon" aria-hidden="true">◷</span>
-        <span class="verdict-text">ESPERAR</span>
-      </div>
-      <p id="verdictReason" class="verdict-reason">Analizando condiciones de mercado...</p>
-    </div>
-  </section>
-
-  <section class="gauge-card card" aria-labelledby="gauge-label-title">
-    <header class="card-head">
-      <span class="card-label" id="gauge-label-title">Consenso multi-temporal</span>
-    </header>
-    <svg id="gaugeSvg" viewBox="0 0 200 112" role="img" aria-label="Medidor de consenso entre temporalidades">
-      <path class="g g1" d="M 20 100 A 80 80 0 0 1 35.28 52.98"/>
-      <path class="g g2" d="M 35.28 52.98 A 80 80 0 0 1 75.28 23.92"/>
-      <path class="g g3" d="M 75.28 23.92 A 80 80 0 0 1 124.72 23.92"/>
-      <path class="g g4" d="M 124.72 23.92 A 80 80 0 0 1 164.72 52.98"/>
-      <path class="g g5" d="M 164.72 52.98 A 80 80 0 0 1 180 100"/>
-      <g id="needle" transform="rotate(0 100 100)">
-        <line x1="100" y1="100" x2="100" y2="34" class="needle-line"/>
-        <circle cx="100" cy="100" r="5" class="needle-hub"/>
-      </g>
-    </svg>
-    <div id="gaugeLabel" class="gauge-label neutral" aria-live="polite" aria-atomic="true">—</div>
-    <div id="gaugeScore" class="gauge-score" aria-live="polite"></div>
-  </section>
-
-  <section class="smc-card card" id="smcCard" aria-labelledby="smc-label">
-    <header class="card-head">
-      <span class="card-label" id="smc-label">Análisis institucional (SMC)</span>
-      <strong id="smcScore" class="smc-score" aria-live="polite" aria-atomic="true">0%</strong>
-    </header>
-    <div class="smc-bar-bg" aria-hidden="true">
-      <div id="smcBarFill" class="smc-bar-fill" style="width:0%"></div>
-    </div>
-    <ul id="smcReasons" class="smc-reasons" aria-live="polite">
-      <li class="muted">Esperando datos...</li>
-    </ul>
-  </section>
-
-  <div class="metrics-grid" role="group" aria-label="Métricas macro">
-    <div class="card metric-card">
-      <span class="card-label">Tendencia</span>
-      <strong id="macroTrend" class="metric-val" aria-live="polite" aria-atomic="true">—</strong>
-    </div>
-    <div class="card metric-card">
-      <span class="card-label">Momentum</span>
-      <strong id="macroMomentum" class="metric-val" aria-live="polite" aria-atomic="true">—</strong>
-    </div>
-    <div class="card metric-card">
-      <span class="card-label">Volatilidad</span>
-      <strong id="macroVolatility" class="metric-val" aria-live="polite" aria-atomic="true">—</strong>
-    </div>
-    <div class="card metric-card">
-      <span class="card-label">Estructura</span>
-      <strong id="macroStructure" class="metric-val" aria-live="polite" aria-atomic="true">—</strong>
-    </div>
-  </div>
-
-  <section class="card chart-card" id="chartCard" aria-labelledby="chart-label">
-    <header class="chart-head">
-      <span class="card-label" id="chart-label">Gráfico</span>
-      <div id="legend" class="legend muted small" aria-live="polite" aria-atomic="true">&nbsp;</div>
-      <div class="chart-tools" role="toolbar" aria-label="Herramientas del gráfico">
-        <button type="button" id="chartFullscreen" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
-        <button type="button" id="zoomOut" aria-label="Alejar" title="Alejar">−</button>
-        <button type="button" id="zoomIn" aria-label="Acercar" title="Acercar">+</button>
-        <button type="button" id="zoomReset" aria-label="Centrar" title="Centrar">⟲</button>
-        <button type="button" id="drawToggle" class="draw-toggle" aria-label="Herramientas de dibujo" aria-haspopup="menu" aria-expanded="false" title="Dibujar (solo en pantalla completa)" hidden>✏️</button>
-      </div>
-    </header>
-    <div class="drawing-menu" id="drawingMenu" role="menu" aria-label="Herramientas de dibujo" hidden>
-      <button type="button" class="tool-btn active" data-tool="cursor" role="menuitemradio" aria-checked="true">
-        <span class="tool-icon" aria-hidden="true">↖</span><span>Seleccionar / Pan</span>
-      </button>
-      <div class="drawing-sep" role="separator"></div>
-      <button type="button" class="tool-btn" data-tool="line" role="menuitemradio" aria-checked="false">
-        <span class="tool-icon" aria-hidden="true">╱</span><span>Línea de tendencia</span>
-      </button>
-      <button type="button" class="tool-btn" data-tool="h" role="menuitemradio" aria-checked="false">
-        <span class="tool-icon" aria-hidden="true">─</span><span>Línea horizontal</span>
-      </button>
-      <button type="button" class="tool-btn" data-tool="v" role="menuitemradio" aria-checked="false">
-        <span class="tool-icon" aria-hidden="true">│</span><span>Línea vertical</span>
-      </button>
-      <button type="button" class="tool-btn" data-tool="rect" role="menuitemradio" aria-checked="false">
-        <span class="tool-icon" aria-hidden="true">▭</span><span>Rectángulo</span>
-      </button>
-      <button type="button" class="tool-btn" data-tool="fib" role="menuitemradio" aria-checked="false">
-        <span class="tool-icon" aria-hidden="true">π</span><span>Fibonacci</span>
-      </button>
-      <div class="drawing-sep" role="separator"></div>
-      <button type="button" class="tool-btn" id="drawUndo" role="menuitem">
-        <span class="tool-icon" aria-hidden="true">↶</span><span>Deshacer último</span>
-      </button>
-      <button type="button" class="tool-btn danger" id="drawClear" role="menuitem">
-        <span class="tool-icon" aria-hidden="true">🗑</span><span>Borrar todo</span>
-      </button>
-    </div>
-    <canvas id="chart" role="img" tabindex="0" aria-label="Gráfico de velas japonesas con EMA 20, 50 y 200, y zonas de Order Blocks, Fair Value Gaps y OTE"></canvas>
-    <div class="legend-ema muted small" aria-hidden="true">
-      <span class="k e1"></span> EMA 20
-      <span class="k e2"></span> EMA 50
-      <span class="k e3"></span> EMA 200
-    </div>
-  </section>
-
-  <section class="card mtf-card" id="mtfCard" aria-labelledby="mtf-label">
-    <header class="mtf-head">
-      <span class="card-label" id="mtf-label">Lectura por temporalidad</span>
-      <button type="button" id="mtfToggle" class="mtf-toggle" aria-label="Mostrar más temporalidades" aria-expanded="false" aria-controls="mtf">
-        <span class="mtf-toggle-icon" aria-hidden="true">›</span>
-      </button>
-    </header>
-    <div class="mtf" id="mtf" role="tablist" aria-label="Lectura por temporalidad"></div>
-  </section>
-
-  <section class="card conclusion-card" id="conclusionCard" aria-labelledby="conclusion-label">
-    <span class="card-label" id="conclusion-label">Conclusión del análisis</span>
-    <p id="conclusionText" class="conclusion-text" aria-live="polite" aria-atomic="true">Esperando datos suficientes para generar un veredicto...</p>
-  </section>
-
-  <section class="card alert-card" id="alertCard" hidden aria-labelledby="alert-label">
-    <span class="card-label warn" id="alert-label">Alertas de agotamiento</span>
-    <ul id="alertList" class="alert-list" aria-live="assertive"></ul>
-  </section>
-
-  <section class="card journal-card" id="journalCard" aria-labelledby="journal-label">
-    <header class="card-head">
-      <span class="card-label" id="journal-label">Historial de señales</span>
-      <span id="journalStorage" class="journal-storage muted small" aria-live="polite">—</span>
-    </header>
-
-    <div class="journal-stats" id="journalStats" aria-live="polite">
-      <div class="journal-stat">
-        <span class="journal-stat-label">Total</span>
-        <strong id="jTotal" class="journal-stat-val">0</strong>
-      </div>
-      <div class="journal-stat">
-        <span class="journal-stat-label">Ganadas</span>
-        <strong id="jWins" class="journal-stat-val up">0</strong>
-      </div>
-      <div class="journal-stat">
-        <span class="journal-stat-label">Perdidas</span>
-        <strong id="jLosses" class="journal-stat-val down">0</strong>
-      </div>
-      <div class="journal-stat">
-        <span class="journal-stat-label">Pendientes</span>
-        <strong id="jPending" class="journal-stat-val">0</strong>
-      </div>
-      <div class="journal-stat">
-        <span class="journal-stat-label">Winrate</span>
-        <strong id="jWinRate" class="journal-stat-val">—</strong>
-      </div>
-      <div class="journal-stat">
-        <span class="journal-stat-label">Expectancy</span>
-        <strong id="jExpectancy" class="journal-stat-val">—</strong>
-      </div>
-      <div class="journal-stat">
-        <span class="journal-stat-label">Profit Factor</span>
-        <strong id="jProfitFactor" class="journal-stat-val">—</strong>
-      </div>
-    </div>
-
-    <div class="journal-actions" role="group" aria-label="Acciones del historial">
-      <button type="button" id="journalExportJSON" class="journal-btn primary">
-        <span aria-hidden="true">⬇</span> Descargar JSON
-      </button>
-      <button type="button" id="journalExportCSV" class="journal-btn">
-        <span aria-hidden="true">⬇</span> Descargar CSV
-      </button>
-      <button type="button" id="journalClear" class="journal-btn danger">
-        <span aria-hidden="true">🗑</span> Borrar historial
-      </button>
-      <span id="journalFeedback" class="journal-feedback muted small" aria-live="polite"></span>
-    </div>
-  </section>
-
-</main>
-
-<footer class="foot" role="contentinfo">
-  <p>ShadowAnalisador · Análisis técnico institucional</p>
-  <p>Fines educativos. No constituye asesoramiento financiero.</p>
-</footer>
-
-<script defer src="js/config.js"></script>
-<script defer src="js/indicators.js"></script>
-<script defer src="js/data.js"></script>
-<script defer src="js/analysis.js"></script>
-<script defer src="js/smc/structure.js"></script>
-<script defer src="js/smc/liquidity.js"></script>
-<script defer src="js/smc/zones.js"></script>
-<script defer src="js/smc/ote.js"></script>
-<script defer src="js/smc-engine.js"></script>
-<script defer src="js/journal.js"></script>
-<script defer src="js/chart.js"></script>
-<script defer src="js/app.js"></script>
-
+  <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+  <dialog id="modal"><form method="dialog"><button class="btn ghost modal-x" aria-label="Cerrar">✕</button></form><div id="modalBody"></div></dialog>
 </body>
 </html>
