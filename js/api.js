@@ -130,8 +130,21 @@ export class Api {
     }
 
     if (path === '/api/state') return this.getState();
-    if (path === '/api/analysis') return { decision: null, structure: null, liquidity: null, smc: null, micro: { enabled: false }, quant: null, regime: null, intermarket: null, sessions: { active: [] }, news: { known: false }, risk: { account: {}, limits: {}, contract: {} } };
-    if (path === '/api/objects') return { objects: [], provisional: [] };
+
+    if (path === '/api/analysis') {
+      if (window.__qi && window.__qi.runtime) {
+        return await window.__qi.runtime.getAnalysis(params.symbol);
+      }
+      return { decision: null, structure: null, liquidity: null, smc: null, micro: { enabled: false }, quant: null, regime: null, intermarket: null, sessions: { active: [] }, news: { known: false }, risk: { account: {}, limits: {}, contract: {} } };
+    }
+
+    if (path === '/api/objects') {
+      if (window.__qi && window.__qi.runtime) {
+        return await window.__qi.runtime.getObjects(params.symbol, params.tf);
+      }
+      return { objects: [], provisional: [] };
+    }
+
     if (path === '/api/monitor') return { feed: {}, symbols: {}, clock_offset: 0, uptime_s: 0, calendar: { loaded: false }, journal: { records: 0, chain_ok: true }, store_errors: 0, errors: [], events: [], history_note: '' };
     if (path === '/api/report') return { overall: { n: 0 }, presignals: {} };
     if (path === '/api/diary') return { diary: [] };

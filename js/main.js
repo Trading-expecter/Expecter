@@ -107,6 +107,7 @@ api.configure();
 api.connect();
 
 const runtime = new Runtime(api);
+window.__qi.runtime = runtime;
 runtime.start();
 
 route();
