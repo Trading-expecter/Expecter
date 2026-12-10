@@ -1,23 +1,54 @@
 const Main={
- async init(){
-  UI.init();Chart.init("chart-canvas");Events.init();UI.wait("Conectando con el proveedor de datos reales…");
-  if("Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});
-  await this.load();
-  try{await API.connect(CONFIG.API.symbol,tick=>this.onTick(tick));UI.setConnectionStatus(true);UI.log("Feed en tiempo real conectado.","success");this.evaluate();}
-  catch(e){UI.setConnectionStatus(false);UI.wait("SIN CONEXIÓN EN VIVO. Las señales están deshabilitadas.");UI.log("No se pudo conectar al feed: "+e.message,"error");}
- },
- async load(){
-  try{UI.log("Solicitando historial real "+DataStore.timeframe+"…");const rows=await API.fetchOHLC(CONFIG.API.symbol,CONFIG.TIMEFRAMES[DataStore.timeframe],CONFIG.API.historyLimit);if(rows.length<20)throw new Error("Historial insuficiente para analizar");DataStore.setCandles(rows);Chart.draw(DataStore.candles);UI.render(DataStore.candles,Indicators.analyze(DataStore.candles),false);UI.log(`Historial recibido: ${rows.length} velas.`,"success");}
-  catch(e){DataStore.setCandles([]);Chart.draw([]);UI.wait("No hay historial verificable. Revisa el proveedor/API.");UI.log(e.message,"error");}
- },
- onTick(tick){DataStore.updateTick(tick);Chart.draw(DataStore.candles);this.evaluate();},
- evaluate(){
-  const c=DataStore.candles;if(!API.isConnected||!API.isFresh()){UI.wait("Feed sin tick reciente. No se emiten señales.");return;}
-  if(c.length<20){UI.wait("Esperando suficientes velas reales.");return;}
-  const stats=Indicators.analyze(c);UI.render(c,stats,true);
-  if(stats.setup&&stats.setup.rr>=CONFIG.SMC.minRR){UI.signal(stats.setup);UI.log("Setup detectado: "+stats.setup.side+" · confirmar manualmente.","warning");}
-  else UI.wait("Sin confluencia completa. NO TRADE.");
- },
- async changeTimeframe(tf){DataStore.setTimeframe(tf);UI.wait("Cargando "+tf+"…");await this.load();},
+  loading:false,lastSignalKey:null,
+  async init(){
+    UI.init();Chart.init("chart-canvas");Events.init();UI.wait("Validando conexión y cargando historial multi-temporal…");
+    UI.log("Expecter 3.0: auditoría multi-temporal iniciada.");
+    if("Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});
+    await this.loadAll();
+    try{
+      const tick=await API.connect(t=>this.onTick(t));
+      UI.setConnectionStatus(true,"FEED ACTIVO");DataStore.setQuote(tick);UI.renderQuote(tick);
+      UI.log("SignalR conectado; suscripción XAUUSD validada con GetLatestTick.","success");
+      this.evaluate();
+    }catch(e){
+      API.isConnected=false;UI.setConnectionStatus(false,"SIN DATOS");UI.wait("SIN FEED VERIFICABLE. Señales bloqueadas.");
+      UI.log("No se pudo conectar al feed: "+Utils.escapeError(e),"error");
+    }
+  },
+  async loadAll(){
+    this.loading=true;const tfs=["H1","M30","M15","M5"];
+    const results=await Promise.all(tfs.map(async tf=>{
+      try{
+        const rows=await API.fetchOHLC(CONFIG.API.symbol,CONFIG.TIMEFRAMES[tf],CONFIG.API.historyLimit[tf]);
+        DataStore.setSeries(tf,rows);UI.log(`${tf}: ${rows.length} velas cerradas recibidas.`,"success");return {tf,ok:true};
+      }catch(e){DataStore.setSeries(tf,[]);UI.log(`${tf}: ${Utils.escapeError(e)}`,"error");return {tf,ok:false,error:e};}
+    }));
+    this.loading=false;
+    const failed=results.filter(x=>!x.ok);
+    if(failed.length){UI.wait("Faltan datos de una o más temporalidades. NO TRADE.");UI.el["audit-state"].textContent="DATOS INCOMPLETOS";}
+    this.draw();
+    return failed.length===0;
+  },
+  draw(){Chart.draw(DataStore.chartRows());UI.el["chart-empty"].style.display=DataStore.chartRows().length?"none":"grid";},
+  onTick(tick){
+    DataStore.setQuote(tick);UI.renderQuote(tick);this.draw();this.evaluate();
+  },
+  evaluate(){
+    if(this.loading)return;
+    const missing=["H1","M30","M15","M5"].filter(tf=>DataStore.get(tf).length<30);
+    if(missing.length){UI.wait("Historial incompleto: "+missing.join(", ")+". NO TRADE.");return;}
+    if(!API.isFresh()){UI.wait("Cotización ausente o vencida. NO TRADE.");return;}
+    const audit=Indicators.analyzeMulti(DataStore.series,DataStore.quote);UI.renderAudit(audit);
+    if(audit.setup){
+      UI.signal(audit.setup);
+      const key=[audit.setup.side,audit.setup.entry.toFixed(2),DataStore.get("M15").slice(-1)[0].time].join("-");
+      if(key!==this.lastSignalKey){this.lastSignalKey=key;UI.log("Setup técnico detectado. Confirmar manualmente; no se ejecutan órdenes.","warning");Alerts.notify("EXPECTER · Setup XAUUSD",`${audit.setup.side} · Entrada ${Utils.price(audit.setup.entry)} · SL ${Utils.price(audit.setup.sl)}`,key);}
+    }else UI.wait("Sin confluencia completa. NO TRADE. "+(audit.notes[0]||"Esperando confirmación."));
+  },
+  async changeTimeframe(tf){
+    if(!CONFIG.TIMEFRAMES[tf])return;DataStore.setTimeframe(tf);this.draw();
+    if(DataStore.get(tf).length){UI.log("Gráfico cambiado a "+tf+".");return;}
+    UI.wait("Temporalidad sin historial. Recargando datos…");await this.loadAll();this.evaluate();
+  }
 };
 document.addEventListener("DOMContentLoaded",()=>Main.init());

@@ -1,36 +1,49 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1220"><title>EXPECTER · XAUUSD</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="Expecter XAUUSD: auditor técnico multi-temporal con datos externos y control de conexión.">
+<title>EXPECTER · XAUUSD</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="./"><span class="brand-mark">E</span><span>EXPECTER <small>XAUUSD TERMINAL</small></span></a>
+  <a class="brand" href="./"><span class="brand-mark">E</span><span>EXPECTER <small>XAUUSD · MARKET AUDITOR</small></span></a>
   <div class="market"><b>XAUUSD</b><span>ORO / DÓLAR</span></div>
-  <div id="conn-status" class="status offline"><i></i><span>DESCONECTADO</span></div>
+  <div id="conn-status" class="status offline"><i></i><span>SIN DATOS</span></div>
 </header>
 <main class="layout">
   <section class="workspace">
     <div class="toolbar">
-      <div><span class="eyebrow">MERCADO EN VIVO</span><h1>Auditor de estructura</h1></div>
-      <div class="timeframes" role="group" aria-label="Temporalidad">
+      <div><span class="eyebrow">ANÁLISIS MULTI-TEMPORAL</span><h1>Auditor de estructura</h1><p class="subline">H1 contexto · M30 zonas · M15 estructura · M5 confirmación</p></div>
+      <div class="timeframes" role="group" aria-label="Temporalidad del gráfico">
         <button data-tf="H1">H1</button><button data-tf="M30">M30</button><button data-tf="M15" class="active">M15</button><button data-tf="M5">M5</button>
       </div>
     </div>
     <div class="chart-card">
-      <div class="chart-head"><div><span class="eyebrow">PRECIO SPOT</span><strong id="last-price">--</strong></div><span id="chart-meta">Esperando datos del proveedor</span></div>
-      <div class="chart-wrap"><canvas id="chart-canvas"></canvas><div id="chart-empty" class="chart-empty">Esperando historial real de XAUUSD…</div></div>
-      <div class="chart-foot"><span>VELAS OHLC · PROVEEDOR EXTERNO</span><span id="last-update">--</span></div>
+      <div class="chart-head"><div><span class="eyebrow">PRECIO MEDIO · MID</span><strong id="last-price">--</strong></div><span id="chart-meta">Esperando conexión verificable</span></div>
+      <div class="chart-wrap"><canvas id="chart-canvas"></canvas><div id="chart-empty" class="chart-empty">Esperando velas reales de XAUUSD…</div></div>
+      <div class="chart-foot"><span>VELAS OHLC · FEED EXTERNO</span><span id="last-update">--</span></div>
     </div>
-    <div class="notice"><b>Modo de seguridad:</b> sin conexión y cotización verificable, no se generan señales. Esta herramienta analiza; no ejecuta órdenes.</div>
+    <div class="notice"><b>Seguridad:</b> no hay señales si faltan datos, si el feed está vencido o si no existe confirmación multi-temporal. Esta herramienta no ejecuta operaciones.</div>
+    <section class="panel audit-panel">
+      <div class="panel-title">AUDITORÍA DE CONFLUENCIAS <span id="audit-state">PENDIENTE</span></div>
+      <div class="audit-grid">
+        <div><small>H1 · CONTEXTO</small><b id="audit-h1">--</b></div>
+        <div><small>M30 · ZONA</small><b id="audit-m30">--</b></div>
+        <div><small>M15 · ESTRUCTURA</small><b id="audit-m15">--</b></div>
+        <div><small>M5 · CONFIRMACIÓN</small><b id="audit-m5">--</b></div>
+      </div>
+      <p id="audit-notes" class="reason">Cargando datos independientes de cada temporalidad…</p>
+    </section>
   </section>
   <aside class="sidebar">
     <section class="panel decision">
       <div class="panel-title"><span>DECISIÓN DEL SISTEMA</span><span class="live-pill">XAUUSD</span></div>
-      <div id="signal-badge" class="signal-badge">ESPERAR</div>
-      <p id="signal-reason" class="reason">Conectando con el proveedor de mercado…</p>
+      <div id="signal-badge" class="signal-badge">NO TRADE</div>
+      <p id="signal-reason" class="reason">Esperando datos verificables…</p>
       <div class="trade-grid">
         <div><small>ENTRADA</small><b id="val-entry">--</b></div><div><small>STOP LOSS</small><b id="val-sl">--</b></div>
         <div><small>OBJETIVO 1</small><b id="val-tp1">--</b></div><div><small>OBJETIVO 2</small><b id="val-tp2">--</b></div>
@@ -39,10 +52,12 @@
     </section>
     <section class="panel context">
       <div class="panel-title">CONTEXTO TÉCNICO</div>
-      <div class="context-row"><span>Tendencia del TF</span><b id="ctx-h1">--</b></div>
-      <div class="context-row"><span>Estructura</span><b id="ctx-structure">--</b></div>
+      <div class="context-row"><span>Tendencia H1</span><b id="ctx-h1">--</b></div>
+      <div class="context-row"><span>Zona M30</span><b id="ctx-zone">--</b></div>
+      <div class="context-row"><span>Estructura M15</span><b id="ctx-structure">--</b></div>
       <div class="context-row"><span>Liquidez</span><b id="ctx-liquidity">--</b></div>
       <div class="context-row"><span>FVG</span><b id="ctx-fvg">--</b></div>
+      <div class="context-row"><span>Fibonacci</span><b id="ctx-fib">--</b></div>
     </section>
     <section class="panel console-panel">
       <div class="panel-title">REGISTRO DEL SISTEMA <button id="clear-log" class="text-button">Limpiar</button></div>
@@ -50,8 +65,9 @@
     </section>
   </aside>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 <script src="config.js"></script><script src="utils.js"></script><script src="api.js"></script>
 <script src="data.js"></script><script src="indicators.js"></script><script src="chart.js"></script>
 <script src="ui.js"></script><script src="events.js"></script><script src="alerts.js"></script><script src="main.js"></script>
-</body></html>
+</body>
+</html>
