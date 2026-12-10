@@ -24,7 +24,7 @@ const Indicators = {
     getEmptyResult() {
         return {
             swings: { highs: [], lows: [] },
-            structure: { bos: [], choch: [] },
+            structure: { bos: [], choch: [], trend: "NEUTRAL" },
             fvg: { bullish: [], bearish: [] },
             orderBlocks: { demand: [], supply: [] },
             liquidity: { sweeps: [], eqh: [], eql: [] },
@@ -98,6 +98,7 @@ const Indicators = {
     detectFVG(candles) {
         const bullish = [];
         const bearish = [];
+        const minSize = CONFIG.SMC_PARAMS.fvgMinSizePips;
 
         for (let i = 2; i < candles.length; i++) {
             const c1 = candles[i - 2];
@@ -106,12 +107,11 @@ const Indicators = {
 
             if (c1.high < c3.low && c2.close > c2.open) {
                 const gapSize = c3.low - c1.high;
-                if (gapSize >= CONFIG.SMC_PARAMS.fvgMinSizePips) {
+                if (gapSize >= minSize) {
                     bullish.push({
                         top: c3.low,
                         bottom: c1.high,
                         startIndex: i - 2,
-                        endIndex: candles.length - 1,
                         startTime: c1.time,
                         endTime: candles[candles.length - 1].time,
                         mitigated: false
@@ -121,12 +121,11 @@ const Indicators = {
 
             if (c1.low > c3.high && c2.close < c2.open) {
                 const gapSize = c1.low - c3.high;
-                if (gapSize >= CONFIG.SMC_PARAMS.fvgMinSizePips) {
+                if (gapSize >= minSize) {
                     bearish.push({
                         top: c1.low,
                         bottom: c3.high,
                         startIndex: i - 2,
-                        endIndex: candles.length - 1,
                         startTime: c1.time,
                         endTime: candles[candles.length - 1].time,
                         mitigated: false
@@ -134,6 +133,14 @@ const Indicators = {
                 }
             }
         }
+
+        const lastPrice = candles[candles.length - 1].close;
+        bullish.forEach(gap => {
+            if (lastPrice < gap.bottom) gap.mitigated = true;
+        });
+        bearish.forEach(gap => {
+            if (lastPrice > gap.top) gap.mitigated = true;
+        });
 
         return { bullish, bearish };
     },
@@ -174,6 +181,7 @@ const Indicators = {
         const eqh = [];
         const eql = [];
         const tolerance = CONFIG.SMC_PARAMS.liquidityTolerancePips;
+        const lookbackSweep = 20;
 
         for (let i = 1; i < swings.highs.length; i++) {
             const prev = swings.highs[i - 1];
@@ -193,8 +201,8 @@ const Indicators = {
 
         for (let i = 10; i < candles.length; i++) {
             const candle = candles[i];
-            const prevHighs = swings.highs.filter(s => s.index < i && s.index > i - 20);
-            const prevLows = swings.lows.filter(s => s.index < i && s.index > i - 20);
+            const prevHighs = swings.highs.filter(s => s.index < i && s.index > i - lookbackSweep);
+            const prevLows = swings.lows.filter(s => s.index < i && s.index > i - lookbackSweep);
 
             prevHighs.forEach(sh => {
                 if (candle.high > sh.price && candle.close < sh.price) {

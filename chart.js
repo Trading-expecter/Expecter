@@ -1,7 +1,7 @@
 const Chart = {
     canvas: null,
     ctx: null,
-    dpr: window.devicePixelRatio || 1,
+    dpr: 1,
     width: 0,
     height: 0,
     minPrice: 0,
@@ -10,38 +10,51 @@ const Chart = {
 
     init(canvasId) {
         this.canvas = document.getElementById(canvasId);
+        if (!this.canvas) {
+            console.error("Canvas no encontrado:", canvasId);
+            return;
+        }
         this.ctx = this.canvas.getContext('2d');
         this.resize();
-        window.addEventListener('resize', () => {
-            this.resize();
-        });
+        window.addEventListener('resize', () => this.resize());
     },
 
     resize() {
         if (!this.canvas || !this.canvas.parentElement) return;
         const rect = this.canvas.parentElement.getBoundingClientRect();
+        
+        if (rect.width === 0 || rect.height === 0) return;
+
+        this.dpr = window.devicePixelRatio || 1;
         this.width = rect.width;
         this.height = rect.height;
 
-        this.canvas.width = this.width * this.dpr;
-        this.canvas.height = this.height * this.dpr;
+        this.canvas.width = Math.round(this.width * this.dpr);
+        this.canvas.height = Math.round(this.height * this.dpr);
         this.canvas.style.width = `${this.width}px`;
         this.canvas.style.height = `${this.height}px`;
 
+        this.ctx.setTransform(1, 0, 0, 1, 0, 0);
         this.ctx.scale(this.dpr, this.dpr);
+    },
+
+    align(value) {
+        return Math.round(value * this.dpr) / this.dpr;
     },
 
     priceToY(price) {
         const chartHeight = this.height - this.padding.paddingTop - this.padding.paddingBottom;
         const range = this.maxPrice - this.minPrice;
         if (range === 0) return this.height / 2;
-        return this.padding.paddingTop + chartHeight - ((price - this.minPrice) / range) * chartHeight;
+        const y = this.padding.paddingTop + chartHeight - ((price - this.minPrice) / range) * chartHeight;
+        return this.align(y);
     },
 
     indexToX(index, total) {
         const chartWidth = this.width - this.padding.paddingRight - this.padding.axisWidth;
         const step = chartWidth / total;
-        return this.padding.axisWidth + (index * step);
+        const x = this.padding.axisWidth + (index * step);
+        return this.align(x);
     },
 
     draw(candles, indicators) {
@@ -83,12 +96,12 @@ const Chart = {
 
     drawGrid() {
         this.ctx.strokeStyle = CONFIG.COLORS.gridLines;
-        this.ctx.lineWidth = 1;
+        this.ctx.lineWidth = 1 / this.dpr;
         this.ctx.beginPath();
 
         const gridLines = 6;
         for (let i = 0; i <= gridLines; i++) {
-            const y = this.padding.paddingTop + (this.height - this.padding.paddingTop - this.padding.paddingBottom) * (i / gridLines);
+            const y = this.align(this.padding.paddingTop + (this.height - this.padding.paddingTop - this.padding.paddingBottom) * (i / gridLines));
             this.ctx.moveTo(this.padding.axisWidth, y);
             this.ctx.lineTo(this.width - this.padding.paddingRight, y);
         }
@@ -108,7 +121,7 @@ const Chart = {
             const isBullish = candle.close >= candle.open;
 
             this.ctx.strokeStyle = isBullish ? CONFIG.COLORS.candleUp : CONFIG.COLORS.candleDown;
-            this.ctx.lineWidth = 1;
+            this.ctx.lineWidth = 1 / this.dpr;
             this.ctx.beginPath();
             this.ctx.moveTo(x, yHigh);
             this.ctx.lineTo(x, yLow);
@@ -159,6 +172,7 @@ const Chart = {
             this.ctx.fillStyle = CONFIG.COLORS.obDemand;
             this.ctx.fillRect(x, y1, x2 - x, y2 - y1);
             this.ctx.strokeStyle = CONFIG.COLORS.candleUp;
+            this.ctx.lineWidth = 1 / this.dpr;
             this.ctx.strokeRect(x, y1, x2 - x, y2 - y1);
         });
 
@@ -174,6 +188,7 @@ const Chart = {
             this.ctx.fillStyle = CONFIG.COLORS.obSupply;
             this.ctx.fillRect(x, y1, x2 - x, y2 - y1);
             this.ctx.strokeStyle = CONFIG.COLORS.candleDown;
+            this.ctx.lineWidth = 1 / this.dpr;
             this.ctx.strokeRect(x, y1, x2 - x, y2 - y1);
         });
     },
@@ -182,7 +197,7 @@ const Chart = {
         if (!liq) return;
 
         this.ctx.setLineDash([5, 5]);
-        this.ctx.lineWidth = 1;
+        this.ctx.lineWidth = 1 / this.dpr;
 
         liq.eqh.forEach(eq => {
             const y = this.priceToY(eq.price);
@@ -208,7 +223,7 @@ const Chart = {
     drawStructure(structure, candles, total) {
         if (!structure) return;
 
-        this.ctx.lineWidth = 2;
+        this.ctx.lineWidth = 2 / this.dpr;
 
         structure.bos.forEach(bos => {
             const y = this.priceToY(bos.price);
@@ -241,7 +256,7 @@ const Chart = {
         ];
 
         this.ctx.setLineDash([2, 4]);
-        this.ctx.lineWidth = 1;
+        this.ctx.lineWidth = 1 / this.dpr;
         this.ctx.font = "10px 'JetBrains Mono'";
 
         levels.forEach(level => {
@@ -268,7 +283,7 @@ const Chart = {
 
         const lines = 6;
         for (let i = 0; i <= lines; i++) {
-            const y = this.padding.paddingTop + (this.height - this.padding.paddingTop - this.padding.paddingBottom) * (i / lines);
+            const y = this.align(this.padding.paddingTop + (this.height - this.padding.paddingTop - this.padding.paddingBottom) * (i / lines));
             const price = this.maxPrice - ((this.maxPrice - this.minPrice) * (i / lines));
             this.ctx.fillText(Utils.formatPrice(price), this.width - 10, y);
         }

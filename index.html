@@ -24,10 +24,12 @@
 
     <main class="dashboard">
         
-        <section class="chart-container">
+        <!-- Contenedor del Gráfico (Canvas) -->
+        <section class="chart-container" id="chart-container">
             <canvas id="chart-canvas"></canvas>
         </section>
 
+        <!-- Panel de Control y Consola -->
         <section class="right-panel">
             
             <div class="panel decision-panel">
@@ -78,6 +80,7 @@
 
     </main>
 
+    <!-- Scripts (se cargan en orden, sin librerías externas por ahora) -->
     <script src="config.js"></script>
     <script src="utils.js"></script>
     <script src="api.js"></script>

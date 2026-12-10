@@ -1,22 +1,22 @@
 const API = {
-    baseUrl: "https://biquote.io/api",
+    baseUrl: "https://biquote.io",
     hubUrl: "https://biquote.io/hubs/tick",
     connection: null,
     isConnected: false,
     onTickCallback: null,
 
     async fetchOHLC(symbol, interval, limit = 500) {
-        const url = `${this.baseUrl}/${symbol}/ohlc?interval=${interval}&limit=${limit}`;
+        const url = `${this.baseUrl}/api/${symbol}/ohlc?interval=${interval}&limit=${limit}`;
         try {
             const response = await fetch(url);
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
             const data = await response.json();
-            if (!data.bars || !Array.isArray(data.bars)) {
-                throw new Error("Formato de datos inválido");
+            if (!Array.isArray(data)) {
+                throw new Error("Formato de datos inválido: se esperaba un array.");
             }
-            return data.bars.map(bar => ({
+            return data.map(bar => ({
                 time: new Date(bar.time).getTime() / 1000,
                 open: bar.open,
                 high: bar.high,
@@ -33,6 +33,11 @@ const API = {
 
     async connectWebSocket(symbol, onTick) {
         if (this.isConnected) return;
+
+        if (typeof signalR === 'undefined') {
+            console.error("SignalR no está cargado. Añade el script en el index.html.");
+            return;
+        }
 
         this.onTickCallback = onTick;
 
@@ -75,11 +80,12 @@ const API = {
     },
 
     async fetchLatestTick(symbol) {
-        const url = `${this.baseUrl}/${symbol}`;
+        const url = `${this.baseUrl}/api/latest?symbols=${symbol}`;
         try {
             const response = await fetch(url);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return await response.json();
+            const data = await response.json();
+            return data[symbol] || null;
         } catch (error) {
             console.error("Error fetching latest tick:", error);
             return null;

@@ -4,45 +4,58 @@ const Alerts = {
     initAudio() {
         if (!this.audioCtx) {
             const AudioContext = window.AudioContext || window.webkitAudioContext;
-            this.audioCtx = new AudioContext();
+            if (AudioContext) {
+                this.audioCtx = new AudioContext();
+            }
         }
-        if (this.audioCtx.state === 'suspended') {
+        if (this.audioCtx && this.audioCtx.state === 'suspended') {
             this.audioCtx.resume();
         }
     },
 
     playWarningSound() {
         this.initAudio();
+        if (!this.audioCtx) return;
+
+        const now = this.audioCtx.currentTime;
         const osc = this.audioCtx.createOscillator();
         const gain = this.audioCtx.createGain();
-        
+
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, this.audioCtx.currentTime);
-        
-        gain.gain.setValueAtTime(0.1, this.audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.3);
-        
+        osc.frequency.setValueAtTime(880, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
         osc.connect(gain);
         gain.connect(this.audioCtx.destination);
-        
-        osc.start();
-        osc.stop(this.audioCtx.currentTime + 0.3);
+
+        osc.start(now);
+        osc.stop(now + 0.35);
     },
 
     playActionSound() {
         this.initAudio();
-        
+        if (!this.audioCtx) return;
+
+        const now = this.audioCtx.currentTime;
         const playBeep = (freq, startTime, duration) => {
             const osc = this.audioCtx.createOscillator();
             const gain = this.audioCtx.createGain();
+            
             osc.type = 'square';
-            osc.frequency.setValueAtTime(freq, this.audioCtx.currentTime + startTime);
-            gain.gain.setValueAtTime(0.15, this.audioCtx.currentTime + startTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + startTime + duration);
+            osc.frequency.setValueAtTime(freq, now + startTime);
+            
+            gain.gain.setValueAtTime(0.0001, now + startTime);
+            gain.gain.exponentialRampToValueAtTime(0.2, now + startTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + startTime + duration);
+            
             osc.connect(gain);
             gain.connect(this.audioCtx.destination);
-            osc.start(this.audioCtx.currentTime + startTime);
-            osc.stop(this.audioCtx.currentTime + startTime + duration);
+            
+            osc.start(now + startTime);
+            osc.stop(now + startTime + duration + 0.05);
         };
 
         playBeep(1046.50, 0, 0.1);
@@ -59,13 +72,16 @@ const Alerts = {
     sendNotification(title, body, isUrgent = false) {
         if (!("Notification" in window) || Notification.permission !== "granted") return;
 
-        const options = {
-            body: body,
-            icon: isUrgent ? 'https://cdn-icons-png.flaticon.com/512/564/564619.png' : undefined,
-            requireInteraction: isUrgent
-        };
-
-        new Notification(title, options);
+        try {
+            const options = {
+                body: body,
+                requireInteraction: isUrgent,
+                silent: false
+            };
+            new Notification(title, options);
+        } catch (error) {
+            console.warn("Error al enviar notificación nativa:", error);
+        }
     },
 
     triggerEntryAlert(direction, price) {

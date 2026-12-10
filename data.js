@@ -20,29 +20,31 @@ const DataStore = {
         this.candles = [];
     },
 
-    getIntervalMs() {
+    getIntervalSeconds() {
         const tf = this.currentTimeframe;
-        if (tf === "1h") return 3600000;
-        if (tf === "30m") return 1800000;
-        if (tf === "15m") return 900000;
-        if (tf === "5m") return 300000;
-        return 60000;
+        if (tf === "1h") return 3600;
+        if (tf === "30m") return 1800;
+        if (tf === "15m") return 900;
+        if (tf === "5m") return 300;
+        return 60;
     },
 
     updateTick(tick) {
-        if (this.candles.length === 0) return;
+        if (this.candles.length === 0) return null;
 
         const price = tick.mid;
-        const tickTime = tick.timestamp ? new Date(tick.timestamp).getTime() : Date.now();
-        const intervalMs = this.getIntervalMs();
-        const candleTime = Math.floor(tickTime / intervalMs) * intervalMs;
-        
-        const lastCandle = this.candles[this.candles.length - 1];
-        const lastCandleTime = lastCandle.time * 1000;
+        const tickTimeSeconds = tick.timestamp 
+            ? Math.floor(new Date(tick.timestamp).getTime() / 1000) 
+            : Math.floor(Date.now() / 1000);
 
-        if (candleTime > lastCandleTime) {
+        const interval = this.getIntervalSeconds();
+        const bucketTime = Math.floor(tickTimeSeconds / interval) * interval;
+
+        const lastCandle = this.candles[this.candles.length - 1];
+
+        if (bucketTime > lastCandle.time) {
             const newCandle = {
-                time: candleTime / 1000,
+                time: bucketTime,
                 open: price,
                 high: price,
                 low: price,
@@ -51,13 +53,15 @@ const DataStore = {
                 isOpen: true
             };
             this.candles.push(newCandle);
-        } else if (candleTime === lastCandleTime) {
+            return newCandle;
+        } else if (bucketTime === lastCandle.time) {
             lastCandle.high = Math.max(lastCandle.high, price);
             lastCandle.low = Math.min(lastCandle.low, price);
             lastCandle.close = price;
+            return lastCandle;
         }
-        
-        return this.candles[this.candles.length - 1];
+
+        return lastCandle;
     },
 
     clear() {

@@ -31,6 +31,8 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 .top-bar {
@@ -41,11 +43,13 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 0 20px;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .brand {
     font-weight: 700;
-    font-size: 1.1rem;
+    font-size: 1rem;
     letter-spacing: 1px;
     color: var(--text-main);
 }
@@ -59,12 +63,12 @@ body {
     background: transparent;
     border: 1px solid var(--border-color);
     color: var(--text-muted);
-    padding: 6px 16px;
+    padding: 6px 12px;
     border-radius: 4px;
     cursor: pointer;
     font-family: var(--font-mono);
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     transition: all 0.2s ease;
 }
 
@@ -83,7 +87,7 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-muted);
 }
@@ -132,6 +136,7 @@ body {
     display: flex;
     flex-direction: column;
     background-color: var(--bg-panel);
+    overflow-y: auto;
 }
 
 .panel {
@@ -158,7 +163,7 @@ body {
 }
 
 .panel-content {
-    padding: 20px;
+    padding: 15px;
 }
 
 .signal-badge {
@@ -166,12 +171,12 @@ body {
     color: var(--color-wait);
     border: 1px solid var(--color-wait);
     text-align: center;
-    padding: 20px;
+    padding: 15px;
     border-radius: 6px;
-    font-size: 1.8rem;
+    font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: 4px;
-    margin-bottom: 20px;
+    margin-bottom: 15px;
     transition: all 0.3s ease;
 }
 
@@ -192,21 +197,21 @@ body {
 .trade-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 10px;
 }
 
 .trade-item {
     background-color: var(--bg-base);
     border: 1px solid var(--border-color);
-    padding: 10px 12px;
+    padding: 8px 10px;
     border-radius: 4px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
 }
 
 .trade-item .label {
-    font-size: 0.65rem;
+    font-size: 0.6rem;
     color: var(--text-muted);
     font-weight: 600;
     letter-spacing: 0.5px;
@@ -214,15 +219,15 @@ body {
 
 .trade-item .value {
     font-family: var(--font-mono);
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 700;
     color: var(--text-main);
 }
 
 .countdown-container {
     display: none;
-    margin-top: 20px;
-    padding: 15px;
+    margin-top: 15px;
+    padding: 12px;
     background-color: var(--bg-base);
     border: 2px solid var(--color-wait);
     border-radius: 6px;
@@ -232,7 +237,7 @@ body {
 
 .countdown-text {
     font-family: var(--font-mono);
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: var(--color-wait);
 }
@@ -245,16 +250,18 @@ body {
 .console-panel {
     flex: 1;
     border-bottom: none;
+    min-height: 200px;
 }
 
 #console-output {
     overflow-y: auto;
     font-family: var(--font-mono);
-    font-size: 0.8rem;
-    line-height: 1.6;
+    font-size: 0.75rem;
+    line-height: 1.5;
     display: flex;
     flex-direction: column;
     gap: 4px;
+    height: 100%;
 }
 
 #console-output::-webkit-scrollbar {
@@ -272,6 +279,7 @@ body {
 
 .log-line {
     color: var(--text-muted);
+    word-break: break-word;
 }
 
 .log-time {
@@ -283,3 +291,43 @@ body {
 .log-success { color: var(--color-buy); }
 .log-error { color: var(--color-sell); }
 .log-warning { color: var(--color-wait); }
+
+@media (max-width: 900px) {
+    .top-bar {
+        height: auto;
+        padding: 10px;
+        justify-content: center;
+    }
+
+    .brand {
+        width: 100%;
+        text-align: center;
+    }
+
+    .dashboard {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chart-container {
+        height: 50vh;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .right-panel {
+        height: 50vh;
+    }
+
+    .trade-grid {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .trade-item .label {
+        font-size: 0.55rem;
+    }
+
+    .trade-item .value {
+        font-size: 0.85rem;
+    }
+}

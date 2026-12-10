@@ -19,6 +19,8 @@ const UI = {
 
     updateSignal(type, reason = "") {
         const badge = this.elements.signalBadge;
+        if (!badge) return;
+        
         badge.className = 'signal-badge';
         
         if (type === 'BUY') {
@@ -37,42 +39,48 @@ const UI = {
     },
 
     updateTradeDetails(entry, sl, tp1, tp2, rr) {
-        this.elements.valEntry.textContent = entry ? Utils.formatPrice(entry) : '--';
-        this.elements.valSl.textContent = sl ? Utils.formatPrice(sl) : '--';
-        this.elements.valTp1.textContent = tp1 ? Utils.formatPrice(tp1) : '--';
-        this.elements.valTp2.textContent = tp2 ? Utils.formatPrice(tp2) : '--';
-        this.elements.valRr.textContent = rr ? `1:${rr.toFixed(1)}` : '--';
+        if (this.elements.valEntry) this.elements.valEntry.textContent = entry ? Utils.formatPrice(entry) : '--';
+        if (this.elements.valSl) this.elements.valSl.textContent = sl ? Utils.formatPrice(sl) : '--';
+        if (this.elements.valTp1) this.elements.valTp1.textContent = tp1 ? Utils.formatPrice(tp1) : '--';
+        if (this.elements.valTp2) this.elements.valTp2.textContent = tp2 ? Utils.formatPrice(tp2) : '--';
+        if (this.elements.valRr) this.elements.valRr.textContent = (rr && rr > 0) ? `1:${rr.toFixed(1)}` : '--';
     },
 
     log(message, type = '') {
+        const output = this.elements.consoleOutput;
+        if (!output) return;
+
         const time = Utils.formatTime(Date.now());
         const line = document.createElement('div');
         line.className = `log-line ${type ? 'log-' + type : ''}`;
-        
         line.innerHTML = `<span class="log-time">[${time}]</span> ${message}`;
         
-        this.elements.consoleOutput.appendChild(line);
-        this.elements.consoleOutput.scrollTop = this.elements.consoleOutput.scrollHeight;
+        output.appendChild(line);
+        output.scrollTop = output.scrollHeight;
 
-        if (this.elements.consoleOutput.children.length > 50) {
-            this.elements.consoleOutput.removeChild(this.elements.consoleOutput.firstChild);
+        if (output.children.length > 50) {
+            output.removeChild(output.firstChild);
         }
     },
 
     startCountdown(seconds, actionText) {
-        this.stopCountdown();
+        this.stopCountdown(false);
         
-        this.elements.countdownContainer.style.display = 'block';
+        const container = this.elements.countdownContainer;
+        const textEl = this.elements.countdownText;
+        if (!container || !textEl) return;
+
+        container.style.display = 'block';
         let timeLeft = seconds;
 
-        this.elements.countdownText.textContent = `⚠️ ${actionText} EN ${timeLeft}s`;
+        textEl.textContent = `⚠️ ${actionText} EN ${timeLeft}s`;
 
         this.countdownInterval = setInterval(() => {
             timeLeft--;
             if (timeLeft > 0) {
-                this.elements.countdownText.textContent = `⚠️ ${actionText} EN ${timeLeft}s`;
+                textEl.textContent = `⚠️ ${actionText} EN ${timeLeft}s`;
             } else {
-                this.elements.countdownText.textContent = `¡ EJECUTAR ${actionText} AHORA !`;
+                textEl.textContent = `¡ EJECUTAR ${actionText} AHORA !`;
                 this.stopCountdown(false);
                 this.log(`Ejecución de ${actionText} disparada.`, 'warning');
             }
@@ -84,19 +92,22 @@ const UI = {
             clearInterval(this.countdownInterval);
             this.countdownInterval = null;
         }
-        if (hide) {
+        if (hide && this.elements.countdownContainer) {
             this.elements.countdownContainer.style.display = 'none';
-            this.elements.countdownText.textContent = '';
+            if (this.elements.countdownText) this.elements.countdownText.textContent = '';
         }
     },
 
     setConnectionStatus(isConnected) {
+        const statusEl = this.elements.connStatus;
+        if (!statusEl) return;
+
         if (isConnected) {
-            this.elements.connStatus.classList.add('connected');
-            this.elements.connStatus.querySelector('.text').textContent = 'CONECTADO';
+            statusEl.classList.add('connected');
+            statusEl.querySelector('.text').textContent = 'CONECTADO';
         } else {
-            this.elements.connStatus.classList.remove('connected');
-            this.elements.connStatus.querySelector('.text').textContent = 'DESCONECTADO';
+            statusEl.classList.remove('connected');
+            statusEl.querySelector('.text').textContent = 'DESCONECTADO';
         }
     }
 };

@@ -1,10 +1,11 @@
 const Utils = {
     formatPrice(price) {
-        if (price === null || price === undefined) return "--";
+        if (price === null || price === undefined || isNaN(price)) return "--";
         return Number(price).toFixed(2);
     },
 
     formatTime(timestamp) {
+        if (!timestamp) return "00:00:00";
         const date = new Date(timestamp);
         const hours = String(date.getUTCHours()).padStart(2, '0');
         const minutes = String(date.getUTCMinutes()).padStart(2, '0');
@@ -13,6 +14,7 @@ const Utils = {
     },
 
     formatDate(timestamp) {
+        if (!timestamp) return "--/--";
         const date = new Date(timestamp);
         const day = String(date.getUTCDate()).padStart(2, '0');
         const month = String(date.getUTCMonth() + 1).padStart(2, '0');
@@ -20,7 +22,8 @@ const Utils = {
     },
 
     calculatePips(priceA, priceB) {
-        return Math.abs(priceA - priceB);
+        const diff = Math.abs(priceA - priceB);
+        return diff / 0.1;
     },
 
     calculateRiskReward(entry, sl, tp) {
@@ -32,29 +35,34 @@ const Utils = {
 
     mapRange(value, inMin, inMax, outMin, outMax) {
         if (inMax === inMin) return outMin;
-        return ((value - inMin) * (outMax - outMin)) / (inMax - inMin) + outMin;
-    },
-
-    clamp(value, min, max) {
-        return Math.min(Math.max(value, min), max);
+        const clampedValue = Math.min(Math.max(value, inMin), inMax);
+        return ((clampedValue - inMin) * (outMax - outMin)) / (inMax - inMin) + outMin;
     },
 
     getCurrentSession() {
         const now = new Date();
         const hour = now.getUTCHours();
         
-        if (hour >= 7 && hour < 12) return { name: "LONDRES", active: true };
-        if (hour >= 12 && hour < 16) return { name: "LONDRES/NY", active: true };
-        if (hour >= 16 && hour < 21) return { name: "NUEVA YORK", active: true };
-        return { name: "ASIA/CERRADO", active: false };
+        const isLondon = hour >= 8 && hour < 16;
+        const isNewYork = hour >= 13 && hour < 21;
+        
+        if (isLondon && isNewYork) {
+            return { name: "LONDRES/NY (OVERLAP)", active: true, isKillzone: true };
+        }
+        if (isLondon) {
+            return { name: "LONDRES", active: true, isKillzone: false };
+        }
+        if (isNewYork) {
+            return { name: "NUEVA YORK", active: true, isKillzone: false };
+        }
+        return { name: "ASIA/CERRADO", active: false, isKillzone: false };
     },
 
     isKillzone() {
-        const session = this.getCurrentSession();
-        return session.active;
+        return this.getCurrentSession().isKillzone;
     },
 
     generateId() {
-        return Math.random().toString(36).substr(2, 9);
+        return Math.random().toString(36).substring(2, 11);
     }
 };

@@ -1,4 +1,6 @@
 const Events = {
+    resizeTimeout: null,
+
     init() {
         this.bindTimeframes();
         this.bindWindowResize();
@@ -9,12 +11,13 @@ const Events = {
         
         buttons.forEach(btn => {
             btn.addEventListener('click', (e) => {
-                if (btn.classList.contains('active')) return;
+                const target = e.currentTarget;
+                if (target.classList.contains('active')) return;
 
                 buttons.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
+                target.classList.add('active');
 
-                const timeframe = btn.getAttribute('data-tf');
+                const timeframe = target.getAttribute('data-tf');
                 
                 if (window.Main && typeof window.Main.changeTimeframe === 'function') {
                     window.Main.changeTimeframe(timeframe);
@@ -24,18 +27,16 @@ const Events = {
     },
 
     bindWindowResize() {
-        let resizeTimeout;
-        
         window.addEventListener('resize', () => {
-            clearTimeout(resizeTimeout);
-            resizeTimeout = setTimeout(() => {
+            clearTimeout(this.resizeTimeout);
+            this.resizeTimeout = setTimeout(() => {
                 if (window.Chart) {
                     window.Chart.resize();
-                    if (window.Main && typeof window.Main.redrawChart === 'function') {
-                        window.Main.redrawChart();
-                    }
                 }
-            }, 150);
+                if (window.Main && typeof window.Main.redrawChart === 'function') {
+                    window.Main.redrawChart();
+                }
+            }, 200);
         });
     }
 };
