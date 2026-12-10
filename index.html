@@ -1,107 +1,92 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0b1018">
-  <title>XAUUSD · Shadow Terminal</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAUUSD Auditor SMC</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand"><div class="brand-mark">S</div><div><strong>SHADOW TERMINAL</strong><small>QUANT · XAUUSD</small></div></div>
-      <div class="top-status"><span class="pulse" id="connectionDot"></span><span id="connectionText">CONECTANDO</span><span class="divider-v"></span><span>FEED <b>BIQUOTE</b></span></div>
-      <button id="soundToggle" class="ghost-btn" aria-pressed="false">🔇 Voz desactivada</button>
+
+    <header class="top-bar">
+        <div class="brand">XAUUSD AUDITOR</div>
+        <div class="timeframes">
+            <button class="tf-btn active" data-tf="H1">H1</button>
+            <button class="tf-btn" data-tf="M30">M30</button>
+            <button class="tf-btn" data-tf="M15">M15</button>
+            <button class="tf-btn" data-tf="M5">M5</button>
+        </div>
+        <div class="connection-status" id="conn-status">
+            <span class="dot"></span>
+            <span class="text">DESCONECTADO</span>
+        </div>
     </header>
 
-    <main>
-      <section class="instrument-row">
-        <div class="instrument">
-          <span class="symbol-icon">Au</span>
-          <div><h1>Gold / US Dollar <span class="tag">CFD</span></h1><p>XAUUSD · MetaTrader feed · H4</p></div>
-        </div>
-        <div class="quote-block"><small>PRECIO MID</small><strong id="price">—</strong><span id="spread">Spread —</span></div>
-        <div class="quote-block change"><small>CAMBIO DIARIO</small><strong id="dayChange">—</strong><span id="quoteTime">Esperando cotización</span></div>
-        <div class="quote-block clock"><small>PRÓXIMO CIERRE H4</small><strong id="countdown">--:--:--</strong><span id="candleState">Sincronizando vela</span></div>
-      </section>
-
-      <section class="signal-strip">
-        <div class="signal-main"><span class="signal-light" id="signalLight"></span><div><small>ESTADO DEL SISTEMA</small><strong id="signalTitle">ANALIZANDO MERCADO</strong><p id="signalDetail">Cargando velas e indicadores…</p></div></div>
-        <div class="signal-action"><span id="orderType" class="order-chip">SIN SEÑAL</span><strong id="signalCountdown">—</strong></div>
-      </section>
-
-      <section class="workspace">
-        <div class="chart-panel panel">
-          <div class="panel-head">
-            <div><strong>GRÁFICO DE PRECIO</strong><small>Canvas propio · Velas japonesas · UTC</small></div>
-            <div class="chart-controls"><span class="tf active">4H</span><button id="fitChart" class="mini-btn">Ajustar</button></div>
-          </div>
-          <div class="legend">
-            <span><i class="dot ema50"></i> EMA 50</span><span><i class="dot ema200"></i> EMA 200</span><span><i class="dot donchian"></i> Donchian 12</span><span><i class="dot entry"></i> Entrada</span><span><i class="dot stop"></i> SL</span><span><i class="dot target"></i> TP</span>
-          </div>
-          <div class="canvas-wrap"><canvas id="priceCanvas" aria-label="Gráfico de velas XAUUSD"></canvas><div id="chartEmpty" class="chart-empty">Cargando datos de mercado…</div></div>
-          <div class="chart-footer"><span id="barsCount">0 velas guardadas</span><span>EMA · ADX · ATR · DONCHIAN</span><span id="lastCandle">Última vela: —</span></div>
-        </div>
-
-        <aside class="right-column">
-          <section class="panel analysis-panel">
-            <div class="panel-head"><div><strong>ANÁLISIS PRO</strong><small>Motor SHORT · Reglas fijas</small></div><span class="live-tag">LIVE</span></div>
-            <div class="metric-grid">
-              <div class="metric"><small>EMA 50</small><b id="ema50">—</b><em id="ema50State">—</em></div>
-              <div class="metric"><small>EMA 200</small><b id="ema200">—</b><em id="ema200State">—</em></div>
-              <div class="metric"><small>ADX 14</small><b id="adx">—</b><em id="adxState">Mínimo 18</em></div>
-              <div class="metric"><small>ATR 14</small><b id="atr">—</b><em>Volatilidad H4</em></div>
-              <div class="metric"><small>DONCHIAN LOW 12</small><b id="donchian">—</b><em>Velas previas cerradas</em></div>
-              <div class="metric"><small>CONDICIONES</small><b id="conditions">0 / 4</b><em id="conditionState">Esperando datos</em></div>
-            </div>
-            <div class="rules-list">
-              <div><span id="rule1" class="rule-state">○</span> Cierre bajo Donchian Low 12</div>
-              <div><span id="rule2" class="rule-state">○</span> Precio bajo EMA 200</div>
-              <div><span id="rule3" class="rule-state">○</span> EMA 50 bajo EMA 200</div>
-              <div><span id="rule4" class="rule-state">○</span> ADX 14 ≥ 18</div>
-            </div>
-          </section>
-
-          <section class="panel trade-panel">
-            <div class="panel-head"><div><strong>PLAN DE OPERACIÓN</strong><small>Simulación · No envía órdenes</small></div><span class="demo-tag">PAPER</span></div>
-            <div class="trade-direction"><span>ÚNICA DIRECCIÓN</span><b class="sell-text">▼ SELL / SHORT</b></div>
-            <div class="order-types">
-              <div class="selected"><b>SELL MARKET</b><small>Entrada inmediata · regla actual</small></div>
-              <div><b>SELL LIMIT</b><small>Venta por encima del precio</small></div>
-              <div><b>SELL STOP</b><small>Venta por debajo del precio</small></div>
-            </div>
-            <div class="trade-levels">
-              <div><small>TIPO DE ORDEN</small><b id="planType">—</b></div>
-              <div><small>ENTRADA</small><b id="entryPrice">—</b></div>
-              <div><small>STOP LOSS</small><b class="red" id="stopPrice">—</b></div>
-              <div><small>TAKE PROFIT</small><b class="green" id="targetPrice">—</b></div>
-              <div><small>RIESGO TEÓRICO</small><b id="riskValue">0.5% equity</b></div>
-              <div><small>RELACIÓN R:R</small><b id="rrValue">1 : 1.33</b></div>
-            </div>
-            <p class="hint">La estrategia base entra a mercado en la siguiente apertura H4. SELL LIMIT y SELL STOP se muestran como referencias educativas, no sustituyen la regla probada.</p>
-          </section>
-        </aside>
-      </section>
-
-      <section class="bottom-grid">
-        <section class="panel alert-panel">
-          <div class="panel-head"><div><strong>ALERTAS Y VOZ</strong><small>Prealerta 3 segundos antes del cierre</small></div><span id="voiceStatus" class="muted-tag">VOZ OFF</span></div>
-          <div id="alertBox" class="alert-box neutral"><span>●</span><div><b>Sin alertas</b><small>La página avisará cuando se acerque el cierre H4.</small></div></div>
-          <div class="alert-log" id="alertLog"><div class="log-empty">El historial de alertas aparecerá aquí.</div></div>
+    <main class="dashboard">
+        
+        <section class="chart-container">
+            <canvas id="chart-canvas"></canvas>
         </section>
-        <section class="panel stats-panel">
-          <div class="panel-head"><div><strong>MEMORIA LOCAL</strong><small>Datos guardados en este navegador</small></div><span class="storage-tag">INDEXEDDB</span></div>
-          <div class="storage-stats"><div><small>Velas H4</small><b id="storedBars">0</b></div><div><small>Ticks registrados</small><b id="storedTicks">0</b></div><div><small>Última actualización</small><b id="storedAt">—</b></div></div>
-          <div class="storage-actions"><button id="exportData" class="mini-btn">Exportar datos JSON</button><button id="clearData" class="mini-btn danger-btn">Borrar memoria</button></div>
-          <p class="hint">Los datos se conservan al cerrar la pestaña. El navegador no recopila velas mientras la página está cerrada.</p>
+
+        <section class="right-panel">
+            
+            <div class="panel decision-panel">
+                <div class="panel-header">
+                    <h2>ESTADO DE LA OPERACIÓN</h2>
+                </div>
+                <div class="panel-content">
+                    <div class="signal-badge" id="signal-badge">ESPERAR</div>
+                    
+                    <div class="trade-grid" id="trade-details">
+                        <div class="trade-item">
+                            <span class="label">ENTRADA</span>
+                            <span class="value" id="val-entry">--</span>
+                        </div>
+                        <div class="trade-item">
+                            <span class="label">STOP LOSS</span>
+                            <span class="value" id="val-sl">--</span>
+                        </div>
+                        <div class="trade-item">
+                            <span class="label">TAKE PROFIT 1</span>
+                            <span class="value" id="val-tp1">--</span>
+                        </div>
+                        <div class="trade-item">
+                            <span class="label">TAKE PROFIT 2</span>
+                            <span class="value" id="val-tp2">--</span>
+                        </div>
+                        <div class="trade-item">
+                            <span class="label">RIESGO / BENEFICIO</span>
+                            <span class="value" id="val-rr">--</span>
+                        </div>
+                    </div>
+
+                    <div class="countdown-container" id="countdown-container">
+                        <div class="countdown-text" id="countdown-text"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel console-panel">
+                <div class="panel-header">
+                    <h2>CONSOLA DEL SISTEMA</h2>
+                </div>
+                <div class="panel-content" id="console-output">
+                </div>
+            </div>
+
         </section>
-      </section>
+
     </main>
-    <footer><span>SHADOW TERMINAL · BUILD 0.1.0</span><span>Datos indicativos Biquote · Solo simulación · Sin ejecución real</span></footer>
-  </div>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="script.js"></script>
+
+    <script src="config.js"></script>
+    <script src="utils.js"></script>
+    <script src="api.js"></script>
+    <script src="data.js"></script>
+    <script src="indicators.js"></script>
+    <script src="chart.js"></script>
+    <script src="ui.js"></script>
+    <script src="events.js"></script>
+    <script src="alerts.js"></script>
+    <script src="main.js"></script>
 </body>
 </html>
