@@ -47,7 +47,6 @@ export function normalizeQuote(raw, nowMs = Date.now(), maxAgeSeconds = CONFIG.m
   if (timestampAge !== null && timestampAge < -15) {
     throw new MarketDataError('La hora de la cotización está en el futuro; se rechaza por seguridad.', 0, 'invalid_timestamp');
   }
-  // Never trust a fresh age field when its timestamp tells a different story.
   const ageSeconds = Math.max(reportedAge ?? 0, timestampAge ?? 0);
   if (ageSeconds > maxAgeSeconds) {
     throw new MarketDataError(`Cotización vencida (${Math.round(ageSeconds)} s).`, 0, 'stale_quote');
@@ -115,7 +114,7 @@ async function getJson(path, { signal, timeoutMs = 12000 } = {}) {
     });
     const text = await response.text();
     let data = {};
-    try { data = text ? JSON.parse(text) : {}; } catch { /* status below explains it */ }
+    try { data = text ? JSON.parse(text) : {}; } catch { }
     if (!response.ok) {
       const message = data.message || data.error || `HTTP ${response.status}`;
       throw new MarketDataError(message, response.status, response.status === 404 ? 'no_tick_data' : 'http_error');
@@ -224,7 +223,7 @@ export class BiquoteStream {
       return true;
     } catch (error) {
       this.onStatus('fallback', `SignalR no disponible: ${error?.message ?? 'falló la conexión'}. REST cada 5 s.`);
-      try { await this.connection.stop(); } catch { /* ignore */ }
+      try { await this.connection.stop(); } catch { }
       this.connection = null;
       return false;
     }
@@ -232,7 +231,6 @@ export class BiquoteStream {
 
   async subscribeAll() {
     if (!this.connection) return;
-    // BiQuote's documented contract expects string[] rather than a single string.
     await this.connection.invoke('Subscribe', [CONFIG.symbol]);
     for (const timeframe of CONFIG.timeframes) {
       await this.connection.invoke('SubscribeCandles', [CONFIG.symbol], timeframe.interval);
@@ -242,6 +240,6 @@ export class BiquoteStream {
   async stop() {
     this.stopped = true;
     this.started = false;
-    try { await this.connection?.stop(); } catch { /* ignore */ }
+    try { await this.connection?.stop(); } catch { }
   }
 }

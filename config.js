@@ -5,7 +5,6 @@ export const CONFIG = Object.freeze({
   provider: 'BiQuote.io',
   baseUrl: 'https://biquote.io',
   hubUrl: 'https://biquote.io/hubs/tick',
-  // Quotes older than this are rejected even if a provider returns them.
   maxQuoteAgeSeconds: 180,
   restFallbackMs: 5000,
   historyRefreshMs: 45000,

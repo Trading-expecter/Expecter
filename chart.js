@@ -16,6 +16,10 @@ function drawText(ctx, text, x, y, color = COLORS.text, size = 10) {
   ctx.fillText(text, x, y);
 }
 
+function timeframeTag(overlay) {
+  return overlay.timeframe ? `${overlay.timeframe} ${overlay.type}` : overlay.type;
+}
+
 export class PriceChart {
   constructor(canvas) {
     this.canvas = canvas;
@@ -111,74 +115,99 @@ export class PriceChart {
     ctx.font = '10px Inter, system-ui, sans-serif';
     for (let i = 0; i <= 5; i += 1) {
       const yy = top + (plotH / 5) * i;
-      ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(width - right + 5, yy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(left, yy + 0.5); ctx.lineTo(width - right + 5, yy + 0.5); ctx.stroke();
       const p = max - ((max - min) / 5) * i;
       ctx.fillText(formatPrice(p), width - right + 9, yy + 3);
     }
 
-    // Technical zones and levels are drawn only from the confirmed bar analysis.
     for (const overlay of this.overlays) {
       const globalIndex = Number.isInteger(overlay.index) ? overlay.index : null;
       if (globalIndex !== null && (globalIndex < visibleStart - 2 || globalIndex > visibleEnd)) continue;
       const color = overlay.direction === 'BULLISH' ? COLORS.bullish : COLORS.bearish;
+      const highlighted = this.highlights.has(overlay.id);
+
       if ((overlay.type === 'FVG' || overlay.type === 'OB') && Number.isFinite(overlay.top) && Number.isFinite(overlay.bottom)) {
         const x0 = left + Math.max(0, (globalIndex - visibleStart)) * step;
-        const x1 = width - right + 3;
+        const x1 = overlay.mitigated ? left + (globalIndex - visibleStart + 1) * step : width - right + 3;
         const zoneTop = y(overlay.top);
         const zoneBottom = y(overlay.bottom);
-        ctx.fillStyle = overlay.type === 'FVG' ? (overlay.direction === 'BULLISH' ? 'rgba(33,199,168,.10)' : 'rgba(240,100,115,.10)') : (overlay.direction === 'BULLISH' ? 'rgba(33,199,168,.17)' : 'rgba(240,100,115,.17)');
-        ctx.fillRect(x0, Math.min(zoneTop, zoneBottom), Math.max(2, x1 - x0), Math.abs(zoneBottom - zoneTop));
-        ctx.strokeStyle = this.highlights.has(overlay.id) ? '#f5d77d' : color;
-        ctx.lineWidth = this.highlights.has(overlay.id) ? 2 : 1;
-        ctx.setLineDash([4, 4]);
-        ctx.strokeRect(x0, Math.min(zoneTop, zoneBottom), Math.max(2, x1 - x0), Math.abs(zoneBottom - zoneTop));
+        const zoneH = Math.abs(zoneBottom - zoneTop);
+        const alpha = overlay.mitigated ? 0.05 : (overlay.type === 'FVG' ? 0.10 : 0.17);
+        ctx.fillStyle = overlay.direction === 'BULLISH'
+          ? `rgba(33,199,168,${alpha})`
+          : `rgba(240,100,115,${alpha})`;
+        ctx.fillRect(x0, Math.min(zoneTop, zoneBottom), Math.max(2, x1 - x0), zoneH);
+        ctx.strokeStyle = highlighted ? '#f5d77d' : (overlay.mitigated ? 'rgba(148,163,184,.25)' : color);
+        ctx.lineWidth = highlighted ? 2 : 1;
+        ctx.setLineDash(overlay.mitigated ? [2, 4] : [4, 4]);
+        ctx.strokeRect(x0 + 0.5, Math.min(zoneTop, zoneBottom) + 0.5, Math.max(2, x1 - x0), zoneH);
         ctx.setLineDash([]);
-        drawText(ctx, overlay.type, Math.min(x0 + 4, width - right - 30), Math.min(zoneTop, zoneBottom) - 4, color, 9);
+        drawText(ctx, timeframeTag(overlay), Math.min(x0 + 4, width - right - 30), Math.min(zoneTop, zoneBottom) - 4, color, 9);
       }
+
       if (overlay.type === 'LIQUIDITY' && Number.isFinite(overlay.level)) {
         const yy = y(overlay.level);
+        const swept = this.bars.some((bar, idx) => idx > globalIndex
+          && (overlay.direction === 'BULLISH' ? bar.low < overlay.level : bar.high > overlay.level));
         ctx.strokeStyle = overlay.direction === 'BULLISH' ? 'rgba(33,199,168,.32)' : 'rgba(240,100,115,.32)';
-        ctx.setLineDash([2, 5]);
-        ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(width - right, yy); ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.setLineDash(swept ? [2, 6] : [2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(left, yy + 0.5);
+        ctx.lineTo(swept ? left + (globalIndex - visibleStart + 1) * step : width - right, yy + 0.5);
+        ctx.stroke();
         ctx.setLineDash([]);
       }
+
       if (overlay.type === 'BOS' && Number.isFinite(overlay.level)) {
         const yy = y(overlay.level);
         ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
         ctx.setLineDash([7, 4]);
-        ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(width - right, yy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(left, yy + 0.5); ctx.lineTo(width - right, yy + 0.5); ctx.stroke();
         ctx.setLineDash([]);
         drawText(ctx, 'BOS', left + 4, yy - 4, color, 9);
       }
+
       if (overlay.type === 'SWEEP' && globalIndex !== null) {
         const localIndex = globalIndex - visibleStart;
         const bar = this.bars[globalIndex];
         if (bar) {
           const xx = left + (localIndex + 0.5) * step;
           const yy = y(overlay.direction === 'BULLISH' ? bar.low : bar.high);
+          const pivotY = y(overlay.level);
+          const boxTop = overlay.direction === 'BULLISH' ? yy : pivotY;
+          const boxH = Math.abs(yy - pivotY);
+          ctx.fillStyle = overlay.direction === 'BULLISH'
+            ? 'rgba(33,199,168,.08)' : 'rgba(240,100,115,.08)';
+          ctx.fillRect(xx - step * 0.4, boxTop, step * 1.2, boxH);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(xx, pivotY); ctx.lineTo(xx, yy); ctx.stroke();
           drawText(ctx, overlay.direction === 'BULLISH' ? 'SW↑' : 'SW↓', xx - 10, yy + (overlay.direction === 'BULLISH' ? 14 : -7), color, 9);
         }
       }
     }
 
-    allBars.forEach((bar, index) => {
+    ctx.beginPath();
+    for (const bar of allBars) {
+      const index = allBars.indexOf(bar);
       const x = left + index * step + step / 2;
-      const up = bar.close >= bar.open;
-      const color = up ? COLORS.up : COLORS.down;
+      const color = bar.close >= bar.open ? COLORS.up : COLORS.down;
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, y(bar.high)); ctx.lineTo(x, y(bar.low)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 0.5, y(bar.high)); ctx.lineTo(x + 0.5, y(bar.low)); ctx.stroke();
       const bodyTop = y(Math.max(bar.open, bar.close));
       const bodyBottom = y(Math.min(bar.open, bar.close));
       ctx.fillStyle = color;
       ctx.fillRect(x - candleW / 2, bodyTop, candleW, Math.max(1.5, bodyBottom - bodyTop));
-    });
+    }
 
     const last = allBars.at(-1);
     const displayPrice = Number.isFinite(this.quote?.mid) ? this.quote.mid : last.close;
     ctx.strokeStyle = 'rgba(139,124,255,.85)';
     ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(left, y(displayPrice)); ctx.lineTo(width - right, y(displayPrice)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(left, y(displayPrice) + 0.5); ctx.lineTo(width - right, y(displayPrice) + 0.5); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = COLORS.accent;
     ctx.fillRect(width - right + 5, y(displayPrice) - 9, right - 8, 18);
@@ -191,7 +220,7 @@ export class PriceChart {
       if (index >= 0) {
         const xx = left + (index + 0.5) * step;
         ctx.strokeStyle = 'rgba(255,255,255,.3)';
-        ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xx, top); ctx.lineTo(xx, height - bottom); ctx.stroke(); ctx.setLineDash([]);
+        ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xx + 0.5, top); ctx.lineTo(xx + 0.5, height - bottom); ctx.stroke(); ctx.setLineDash([]);
         drawText(ctx, `O ${formatPrice(selected.open)}  H ${formatPrice(selected.high)}  L ${formatPrice(selected.low)}  C ${formatPrice(selected.close)}`, left + 4, 12, '#e8eef8', 10);
       }
     }

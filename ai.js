@@ -4,7 +4,6 @@ function parseJsonContent(content) {
   const raw = String(content ?? '').trim();
   if (!raw) throw new Error('OpenRouter devolvió contenido vacío. Comprueba el modelo seleccionado y vuelve a intentar.');
 
-  // Primero acepta JSON puro o bloques Markdown ```json.
   const unfenced = raw
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/, '')
@@ -12,9 +11,8 @@ function parseJsonContent(content) {
   try {
     const parsed = JSON.parse(unfenced);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-  } catch { /* intenta extraer el primer objeto JSON completo */ }
+  } catch { }
 
-  // Extrae un objeto equilibrando llaves, sin confundirse con llaves dentro de strings.
   const first = unfenced.indexOf('{');
   if (first >= 0) {
     let depth = 0;
@@ -89,9 +87,9 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
       model: String(model || CONFIG.defaultAiModel).trim(),
       temperature: 0.2,
       max_tokens: 650,
-      // Fuerza salida JSON; require_parameters evita rutas que ignoren este formato.
       response_format: { type: 'json_object' },
       provider: { require_parameters: true },
+      plugins: [{ id: 'response-healing' }],
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: JSON.stringify(context) },

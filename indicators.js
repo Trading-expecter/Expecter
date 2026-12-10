@@ -63,12 +63,13 @@ export function detectStructure(bars, pivots = findPivots(bars)) {
 
 export function detectFvgs(bars) {
   const range = atr(bars, 14);
+  const minGap = range * 0.10;
   const zones = [];
   const start = Math.max(2, bars.length - 100);
   for (let i = start; i < bars.length; i += 1) {
     const first = bars[i - 2];
     const third = bars[i];
-    if (third.low > first.high && third.low - first.high > range * 0.04) {
+    if (third.low > first.high && third.low - first.high >= minGap) {
       const bottom = first.high;
       const top = third.low;
       const mitigated = bars.slice(i + 1).some(bar => bar.low <= bottom);
@@ -77,7 +78,7 @@ export function detectFvgs(bars) {
         top, bottom, index: i, time: third.openTime, mitigated: false,
       });
     }
-    if (third.high < first.low && first.low - third.high > range * 0.04) {
+    if (third.high < first.low && first.low - third.high >= minGap) {
       const bottom = third.high;
       const top = first.low;
       const mitigated = bars.slice(i + 1).some(bar => bar.high >= top);
@@ -91,6 +92,8 @@ export function detectFvgs(bars) {
 }
 
 export function detectSweeps(bars, pivots = findPivots(bars)) {
+  const range = atr(bars, 14);
+  const tolerance = Math.max(range * 0.05, 0.01);
   const sweeps = [];
   const start = Math.max(5, bars.length - 10);
   for (let i = start; i < bars.length; i += 1) {
@@ -98,10 +101,10 @@ export function detectSweeps(bars, pivots = findPivots(bars)) {
     const priorPivots = pivots.filter(p => p.index < i - 1 && p.index >= i - 45);
     const low = [...priorPivots].reverse().find(p => p.type === 'low');
     const high = [...priorPivots].reverse().find(p => p.type === 'high');
-    if (low && bar.low < low.price && bar.close > low.price) {
+    if (low && bar.low < low.price - tolerance && bar.close > low.price) {
       sweeps.push({ id: `SWEEP-BULL-${bar.openTime}`, type: 'SWEEP', direction: 'BULLISH', index: i, level: low.price, extreme: bar.low, time: bar.openTime });
     }
-    if (high && bar.high > high.price && bar.close < high.price) {
+    if (high && bar.high > high.price + tolerance && bar.close < high.price) {
       sweeps.push({ id: `SWEEP-BEAR-${bar.openTime}`, type: 'SWEEP', direction: 'BEARISH', index: i, level: high.price, extreme: bar.high, time: bar.openTime });
     }
   }

@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "description": "EXPECTER XAUUSD: auditoría técnica multi-temporal con BiQuote.io",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "check": "node --check app.js && node --check ai.js && node --check biquote.js && node --check chart.js && node --check indicators.js && node --check config.js && node --check utils.js"
+    "check": "node --check app.js && node --check ai.js && node --check biquote.js && node --check chart.js && node --check indicators.js && node --check config.js && node --check utils.js",
+    "test": "node --test tests/*.test.js"
   }
 }
