@@ -1,15 +1,67 @@
-const Utils={
-  price:v=>Number.isFinite(v)?v.toFixed(2):"--",
-  time:v=>v?new Date(v).toLocaleTimeString("es-PY",{hour12:false}):"--",
-  dateTime:v=>v?new Date(v).toLocaleString("es-PY"):"--",
-  logSafe:v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
-  interval:tf=>({H1:3600,M30:1800,M15:900,M5:300}[tf]||900),
-  average:(a)=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0,
-  clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
-  parseTime:v=>{if(typeof v==="number")return v>1e12?Math.floor(v/1000):Math.floor(v);const n=Date.parse(v);return Number.isFinite(n)?Math.floor(n/1000):NaN;},
-  rr:(entry,sl,tp)=>Math.abs(entry-sl)>0?Math.abs(tp-entry)/Math.abs(entry-sl):0,
-  last:(a,n)=>a.slice(Math.max(0,a.length-n)),
-  sma:(bars,n)=>Utils.average(Utils.last(bars,n).map(x=>x.close)),
-  atr:(bars,n=14)=>{const a=Utils.last(bars,n+1);if(a.length<2)return 0;const tr=[];for(let i=1;i<a.length;i++)tr.push(Math.max(a[i].high-a[i].low,Math.abs(a[i].high-a[i-1].close),Math.abs(a[i].low-a[i-1].close)));return Utils.average(tr);},
-  escapeError:e=>String(e?.message||e||"Error desconocido").slice(0,220)
-};
+export function safeNumber(value) {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function mean(values) {
+  if (!values.length) return 0;
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+export function formatPrice(value, digits = 2) {
+  const n = safeNumber(value);
+  if (n === null) return '—';
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(n);
+}
+
+export function formatTime(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('es-PY', {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).format(date);
+}
+
+export function formatDateTime(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('es-PY', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
+
+export function storageGet(key, fallback = null) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+
+export function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function timeframeConfig(id, configs) {
+  return configs.find(item => item.id === id) ?? null;
+}

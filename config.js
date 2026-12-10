@@ -1,24 +1,23 @@
-const CONFIG = {
-  APP:{name:"EXPECTER",version:"3.2.0",defaultTimeframe:"M15"},
-  API:{
-    baseUrl:"https://biquote.io",
-    hubUrl:"https://biquote.io/hubs/tick",
-    symbol:"XAUUSD",
-    historyLimit:{H1:168,M30:192,M15:192,M5:288},
-    requestTimeoutMs:10000,
-    restPollMs:1000,
-    restMaxBackoffMs:15000
-  },
-  TIMEFRAMES:{H1:"1h",M30:"30m",M15:"15m",M5:"5m"},
-  SMC:{
-    minRR:2,
-    maxQuoteAgeSeconds:180,
-    maxTickAgeMs:180000,
-    historyRefreshMs:60000,
-    swingLookback:24,
-    atrPeriod:14,
-    requireClosedBars:true
-  },
-  CHART:{defaultBars:70,minBars:18,maxBars:260,axisWidth:78,maxFvgZones:4},
-  COLORS:{up:"#21c995",down:"#ff657a",grid:"#26364d",text:"#8da0ba",axis:"#0b1422",fib:"#e6b85c",swing:"#83aefc",fvgBull:"#21c995",fvgBear:"#ff657a"}
-};
+export const CONFIG = Object.freeze({
+  appName: 'EXPECTER XAUUSD',
+  version: '4.0.0',
+  symbol: 'XAUUSD',
+  provider: 'BiQuote.io',
+  baseUrl: 'https://biquote.io',
+  hubUrl: 'https://biquote.io/hubs/tick',
+  // Quotes older than this are rejected even if a provider returns them.
+  maxQuoteAgeSeconds: 180,
+  restFallbackMs: 5000,
+  historyRefreshMs: 45000,
+  quoteHeartbeatMs: 15000,
+  timeframes: Object.freeze([
+    { id: 'H1', interval: '1h', ms: 60 * 60 * 1000, limit: 168 },
+    { id: 'M30', interval: '30m', ms: 30 * 60 * 1000, limit: 192 },
+    { id: 'M15', interval: '15m', ms: 15 * 60 * 1000, limit: 192 },
+    { id: 'M5', interval: '5m', ms: 5 * 60 * 1000, limit: 288 },
+  ]),
+  minBars: 60,
+  openRouterEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
+  defaultAiModel: 'openrouter/free',
+  storagePrefix: 'expecter4',
+});

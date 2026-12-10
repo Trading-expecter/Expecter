@@ -1,91 +1,130 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
-<meta name="description" content="Expecter XAUUSD: auditor técnico multi-temporal con datos externos y análisis IA.">
-<title>EXPECTER · XAUUSD</title>
-<link rel="stylesheet" href="style.css?v=3.3.0">
-<link rel="stylesheet" href="ai.css?v=1.0.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1220">
+  <meta name="description" content="EXPECTER: auditoría técnica multi-temporal de XAUUSD con datos de BiQuote.io.">
+  <title>EXPECTER · XAUUSD</title>
+  <link rel="preconnect" href="https://biquote.io" crossorigin>
+  <link rel="stylesheet" href="./styles.css?v=4.0.0">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js" defer></script>
+  <script type="module" src="./app.js?v=4.0.0"></script>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="./"><span class="brand-mark">E</span><span>EXPECTER <small>XAUUSD · MARKET AUDITOR</small></span></a>
-  <div class="market"><b>XAUUSD</b><span>ORO / DÓLAR</span></div>
-  <div id="conn-status" class="status offline"><i></i><span>SIN DATOS</span></div>
-</header>
-<main class="layout">
-  <section class="workspace">
-    <div class="toolbar">
-      <div><span class="eyebrow">ANÁLISIS MULTI-TEMPORAL</span><h1>Auditor de estructura</h1><p class="subline">H1 contexto · M30 zonas · M15 estructura · M5 confirmación</p></div>
-      <div class="timeframes" role="group" aria-label="Temporalidad del gráfico">
-        <button data-tf="H1">H1</button><button data-tf="M30">M30</button><button data-tf="M15" class="active">M15</button><button data-tf="M5">M5</button>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="EXPECTER inicio">
+        <span class="brand-mark">E</span>
+        <span class="brand-copy"><strong>EXPECTER</strong><small>XAUUSD TERMINAL <i>4.0</i></small></span>
+      </a>
+      <div class="topbar-center">
+        <span class="connection-dot" id="connection-dot"></span>
+        <span id="connection-label">CONECTANDO CON BIQUOTE</span>
+        <span class="topbar-separator">·</span>
+        <span id="last-update">Esperando datos</span>
       </div>
-    </div>
-    <div class="chart-card">
-      <div class="chart-head">
-        <div><span class="eyebrow">XAUUSD · PRECIO MID</span><strong id="last-price">--</strong></div>
-        <div class="chart-head-side"><span id="chart-meta">Esperando conexión verificable</span>
-          <div class="chart-actions">
-            <button id="chart-zoom-out" aria-label="Alejar gráfico">−</button><button id="chart-zoom-in" aria-label="Acercar gráfico">+</button>
-            <button id="chart-now" aria-label="Volver al precio actual">AHORA</button><button id="chart-reset-axis" aria-label="Restablecer escala de precios">AUTO</button>
-          </div>
+      <div class="topbar-actions">
+        <button class="icon-button" id="refresh-button" type="button" title="Actualizar datos" aria-label="Actualizar datos">↻</button>
+        <button class="settings-button" id="settings-open" type="button"><span aria-hidden="true">⚙</span> Configuración</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="market-strip" aria-label="Cotización XAUUSD">
+        <div class="market-symbol"><span class="gold-icon">Au</span><div><strong>ORO / DÓLAR</strong><small>XAUUSD · OTC · BIQUOTE</small></div></div>
+        <div class="market-price"><span class="muted-label">PRECIO MID</span><strong id="quote-mid">—</strong><small id="quote-stale">Esperando cotización válida</small></div>
+        <div class="market-metric"><span class="muted-label">BID / ASK</span><strong id="quote-bidask">— / —</strong><small>Compra / venta</small></div>
+        <div class="market-metric"><span class="muted-label">SPREAD</span><strong id="quote-spread">—</strong><small>USD</small></div>
+        <div class="market-metric"><span class="muted-label">CAMBIO DIARIO</span><strong id="quote-change">—</strong><small>BiQuote</small></div>
+        <div class="market-session"><span class="session-dot" id="session-dot"></span><strong id="market-state">SIN DATOS EN VIVO</strong><small id="market-source">No se aceptan precios antiguos</small></div>
+      </section>
+
+      <div class="notice-bar" id="safety-notice"><span class="notice-icon">!</span><span>Modo de análisis: no envía órdenes. Las señales se bloquean si la cotización no es válida o faltan confirmaciones.</span><button type="button" id="notice-dismiss" aria-label="Cerrar aviso">×</button></div>
+
+      <section class="dashboard-grid">
+        <div class="main-column">
+          <section class="panel chart-panel">
+            <div class="panel-heading chart-heading">
+              <div><span class="eyebrow">ANÁLISIS DE MERCADO</span><h1>Gráfico de XAUUSD <span class="live-tag">● LIVE</span></h1></div>
+              <div class="chart-legend"><span><i class="legend-up"></i Alcista</span><span><i class="legend-down"></i Bajista</span><span><i class="legend-fvg"></i> FVG</span></div>
+            </div>
+            <div class="chart-toolbar">
+              <div class="timeframe-tabs" role="group" aria-label="Temporalidad">
+                <button type="button" data-timeframe="H1">H1</button>
+                <button type="button" data-timeframe="M30">M30</button>
+                <button type="button" data-timeframe="M15">M15</button>
+                <button type="button" data-timeframe="M5" class="active">M5</button>
+              </div>
+              <div class="chart-summary" id="chart-summary">Velas cerradas · Fuente BiQuote</div>
+            </div>
+            <div class="chart-wrap"><canvas id="price-chart" aria-label="Gráfico de velas XAUUSD"></canvas></div>
+            <div class="chart-footer"><span id="chart-bars">— velas cargadas</span><span>UTC · Velas cerradas para análisis</span></div>
+            <div class="annotation-legend" id="annotation-legend"><span>Marcas:</span><span class="annotation-chip">FVG</span><span class="annotation-chip">BOS</span><span class="annotation-chip">SWEEP</span><span class="annotation-chip">OB</span><span class="annotation-chip">LIQUIDITY</span></div>
+          </section>
+
+          <section class="panel audit-panel">
+            <div class="panel-heading"><div><span class="eyebrow">CONFLUENCIA MULTI-TEMPORAL</span><h2>Auditoría técnica</h2></div><span class="panel-subtitle">H1 → M30 → M15 → M5</span></div>
+            <div class="audit-grid" id="audit-grid">
+              <div class="audit-card"><span>H1 · DIRECCIÓN</span><strong>—</strong><small>Esperando historial</small></div>
+              <div class="audit-card"><span>M30 · CONTEXTO</span><strong>—</strong><small>Esperando historial</small></div>
+              <div class="audit-card"><span>M15 · ZONA</span><strong>—</strong><small>Esperando historial</small></div>
+              <div class="audit-card"><span>M5 · CONFIRMACIÓN</span><strong>—</strong><small>Esperando historial</small></div>
+            </div>
+            <div class="checks-list" id="checks-list"><span class="empty-line">La auditoría aparecerá cuando se reciban velas válidas.</span></div>
+          </section>
+
+          <section class="panel ai-panel">
+            <div class="panel-heading"><div><span class="eyebrow">ANALISTA ASISTIDO</span><h2>Lectura de IA</h2></div><button type="button" class="primary-button" id="ai-analyze" disabled>✦ Analizar con IA</button></div>
+            <div class="ai-content" id="ai-content"><div class="ai-placeholder"><span class="ai-spark">✦</span><div><strong>La IA está lista para interpretar el contexto.</strong><p>Configura tu clave de OpenRouter y solicita un análisis. La IA solo puede destacar estructuras que el motor haya detectado en las velas.</p></div></div></div>
+            <div class="ai-footnote">La IA explica el contexto; no puede inventar precios ni anular el bloqueo de riesgo del motor.</div>
+          </section>
         </div>
-      </div>
-      <div class="chart-overlays" aria-label="Dibujos del gráfico">
-        <button data-overlay="fvg" aria-pressed="true">FVG</button><button data-overlay="fib" aria-pressed="true">FIBONACCI</button>
-        <button data-overlay="swings" aria-pressed="true">SWINGS · PDH/PDL · EQH/EQL</button>
-        <span>Arrastra para retroceder · pellizca o usa +/− para zoom</span>
-      </div>
-      <div class="chart-wrap"><canvas id="chart-canvas"></canvas><div id="chart-empty" class="chart-empty">Esperando velas reales de XAUUSD…</div></div>
-      <div class="chart-foot"><span>OHLC · SEÑALES GRÁFICAS · IA</span><span id="last-update">--</span></div>
-    </div>
-    <div class="notice"><b>Seguridad:</b> no hay señales si faltan datos o la cotización está vencida. Esta herramienta no ejecuta operaciones.</div>
-    <section class="panel audit-panel">
-      <div class="panel-title">AUDITORÍA DE CONFLUENCIAS <span id="audit-state">PENDIENTE</span></div>
-      <div class="audit-grid">
-        <div><small>H1 · CONTEXTO</small><b id="audit-h1">--</b></div><div><small>M30 · ZONA</small><b id="audit-m30">--</b></div>
-        <div><small>M15 · ESTRUCTURA</small><b id="audit-m15">--</b></div><div><small>M5 · CONFIRMACIÓN</small><b id="audit-m5">--</b></div>
-      </div>
-      <p id="audit-notes" class="reason">Cargando datos independientes de cada temporalidad…</p>
-    </section>
-  </section>
-  <aside class="sidebar">
-    <section class="panel decision">
-      <div class="panel-title"><span>DECISIÓN DEL SISTEMA</span><span class="live-pill">XAUUSD</span></div>
-      <div id="signal-badge" class="signal-badge">NO TRADE</div><p id="signal-reason" class="reason">Esperando datos verificables…</p>
-      <div class="trade-grid">
-        <div><small>ENTRADA</small><b id="val-entry">--</b></div><div><small>STOP LOSS</small><b id="val-sl">--</b></div>
-        <div><small>OBJETIVO 1</small><b id="val-tp1">--</b></div><div><small>OBJETIVO 2</small><b id="val-tp2">--</b></div>
-        <div><small>RIESGO / BENEFICIO</small><b id="val-rr">--</b></div><div><small>PRECIO ACTUAL</small><b id="val-price">--</b></div>
-      </div>
-    </section>
-    <section class="panel context">
-      <div class="panel-title">CONTEXTO TÉCNICO</div>
-      <div class="context-row"><span>Tendencia H1</span><b id="ctx-h1">--</b></div><div class="context-row"><span>Zona M30</span><b id="ctx-zone">--</b></div>
-      <div class="context-row"><span>Estructura M15</span><b id="ctx-structure">--</b></div><div class="context-row"><span>Liquidez</span><b id="ctx-liquidity">--</b></div>
-      <div class="context-row"><span>FVG</span><b id="ctx-fvg">--</b></div><div class="context-row"><span>Fibonacci</span><b id="ctx-fib">--</b></div>
-    </section>
-    <section class="panel ai-panel">
-      <div class="panel-title"><span>ANALISTA IA · DIBUJO INTELIGENTE</span><span id="ai-status" class="ai-state">SIN CONFIGURAR</span></div>
-      <p class="ai-help">La IA lee velas reales de H1, M30, M15 y M5. Sus zonas y marcas se pintan en el gráfico de la temporalidad seleccionada.</p>
-      <label for="ai-key">Clave nueva de OpenRouter</label>
-      <input id="ai-key" type="password" autocomplete="off" placeholder="sk-or-…" />
-      <div class="ai-buttons"><button id="ai-save">Guardar en este navegador</button><button id="ai-clear">Borrar clave</button></div>
-      <button id="ai-run" class="ai-primary">ANALIZAR Y DIBUJAR</button>
-      <button id="ai-erase" class="ai-secondary">Borrar dibujos IA</button>
-      <p id="ai-summary" class="ai-summary">Esperando configuración de IA.</p><div id="ai-details" class="ai-details"></div>
-      <p class="ai-disclaimer">La IA puede equivocarse. Las marcas son análisis, no órdenes. No se ejecutan operaciones.</p>
-    </section>
-    <section class="panel console-panel">
-      <div class="panel-title">REGISTRO DEL SISTEMA <button id="clear-log" class="text-button">Limpiar</button></div><div id="console-output" class="console"></div>
-    </section>
-  </aside>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-<script src="config.js?v=3.2.0"></script><script src="utils.js?v=3.2.0"></script><script src="api.js?v=3.2.0"></script>
-<script src="data.js?v=3.2.0"></script><script src="indicators.js?v=3.2.0"></script><script src="chart.js?v=3.2.0"></script>
-<script src="ui.js?v=3.2.0"></script><script src="events.js?v=3.2.0"></script><script src="alerts.js?v=3.2.0"></script><script src="main.js?v=3.2.0"></script>
-<script src="ai.js?v=1.0.0"></script>
-</body></html>
+
+        <aside class="side-column">
+          <section class="panel decision-panel">
+            <div class="panel-heading"><div><span class="eyebrow">ESTADO DEL SISTEMA</span><h2>Decisión EXPECTER</h2></div><span class="decision-indicator" id="decision-indicator"></span></div>
+            <div class="decision-state" id="decision-state"><span class="state-icon">…</span><strong>ESPERANDO DATOS</strong><small>La cotización y las velas se validarán antes de analizar.</small></div>
+            <div class="decision-reason" id="decision-reason">Sin una cotización vigente no se calculan operaciones.</div>
+            <div class="setup-levels" id="setup-levels"><div><span>ENTRADA</span><strong>—</strong></div><div><span>STOP LOSS</span><strong>—</strong></div><div><span>TAKE PROFIT</span><strong>—</strong></div><div><span>R:R</span><strong>—</strong></div></div>
+            <div class="decision-disclaimer">Señal técnica de prueba. No es una orden ni una recomendación financiera.</div>
+          </section>
+
+          <section class="panel structure-panel">
+            <div class="panel-heading"><div><span class="eyebrow">ESTRUCTURAS DETECTADAS</span><h2>Mapa ICT / SMC</h2></div></div>
+            <div class="structure-list" id="structure-list"><span class="empty-line">Sin estructuras verificadas todavía.</span></div>
+          </section>
+
+          <section class="panel journal-panel">
+            <div class="panel-heading"><div><span class="eyebrow">PRUEBAS EN DEMO</span><h2>Registro de resultados</h2></div><span class="local-tag">LOCAL</span></div>
+            <div class="winrate-block"><div><span class="muted-label">WIN RATE</span><strong id="win-rate">0%</strong></div><div class="winrate-counts"><span class="win-count" id="wins-count">0 ganadas</span><span class="loss-count" id="losses-count">0 perdidas</span></div></div>
+            <div class="journal-actions"><button type="button" class="win-button" data-outcome="win">＋ Ganada</button><button type="button" class="loss-button" data-outcome="loss">＋ Perdida</button></div>
+            <div class="journal-list" id="journal-list"><span class="empty-line">Todavía no hay resultados registrados.</span></div>
+            <button type="button" class="text-button" id="journal-clear">Borrar registro local</button>
+          </section>
+
+          <section class="provider-card"><span class="provider-mark">BQ</span><div><strong>DATOS DE MERCADO</strong><span>BiQuote.io · REST + SignalR</span><small>Feed indicativo MT5 / OTC</small></div><a href="https://biquote.io/docs/" target="_blank" rel="noopener noreferrer" aria-label="Documentación de BiQuote">↗</a></section>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="footer"><span>EXPECTER 4.0.0</span><span>Hecho para análisis de XAUUSD · Sin ejecución automática</span><span>Datos indicativos de BiQuote.io</span></footer>
+  </div>
+
+  <dialog class="settings-dialog" id="settings-dialog">
+    <form method="dialog" class="settings-card" id="settings-form">
+      <div class="dialog-heading"><div><span class="eyebrow">PREFERENCIAS</span><h2>Configuración de IA</h2></div><button class="icon-button" value="cancel" aria-label="Cerrar">×</button></div>
+      <label for="openrouter-key">Clave API de OpenRouter</label>
+      <input id="openrouter-key" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave privada de OpenRouter">
+      <p class="field-help">BiQuote no necesita clave. Este campo es solo para OpenRouter. La clave se guarda en este navegador y no se incluye en los archivos del proyecto.</p>
+      <label for="ai-model">Modelo de IA</label>
+      <input id="ai-model" type="text" value="openrouter/free" spellcheck="false">
+      <p class="security-note"><strong>Seguridad:</strong> GitHub Pages ejecuta el código en el navegador. Una clave guardada aquí no es un secreto de servidor; no la compartas ni uses una clave expuesta anteriormente.</p>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="settings-cancel">Cancelar</button><button type="button" class="primary-button" id="settings-save">Guardar configuración</button></div>
+      <div class="settings-status" id="settings-status" role="status"></div>
+    </form>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+</body>
+</html>
