@@ -1,6 +1,8 @@
 const Main = {
     currentSetup: null,
     isAlertActive: false,
+    simPrice: 3780.00,
+    simInterval: null,
 
     async init() {
         UI.init();
@@ -8,38 +10,54 @@ const Main = {
         Events.init();
         Alerts.requestNotificationPermission();
         
-        UI.log("Iniciando sistema de auditoría...", "warning");
+        UI.log("Iniciando sistema de auditoría (MODO SIMULADOR)...", "warning");
         
         await this.loadData();
-        this.startWebSocket();
+        this.startSimulator();
     },
 
     async loadData() {
-        UI.log(`Descargando historial para ${DataStore.currentTimeframe}...`);
-        const data = await API.fetchOHLC(CONFIG.API.symbol, DataStore.currentTimeframe, CONFIG.API.maxHistoryCandles);
-        
-        if (data.length > 0) {
-            DataStore.setCandles(data);
-            UI.log(`Historial cargado: ${data.length} velas.`, "success");
-            this.runEngine();
-        } else {
-            UI.log("Error al cargar datos históricos.", "error");
+        UI.log(`Generando historial de prueba...`);
+        const mockData = [];
+        let currentPrice = 3750.00;
+        const now = Math.floor(Date.now() / 1000);
+        const interval = 900;
+
+        for (let i = 100; i > 0; i--) {
+            const time = now - (i * interval);
+            const open = currentPrice;
+            const change = (Math.random() - 0.5) * 15;
+            const close = open + change;
+            const high = Math.max(open, close) + (Math.random() * 5);
+            const low = Math.min(open, close) - (Math.random() * 5);
+            
+            mockData.push({ time, open, high, low, close, volume: 1000 });
+            currentPrice = close;
         }
+        
+        DataStore.setCandles(mockData);
+        this.simPrice = currentPrice;
+        UI.log(`Historial cargado: ${mockData.length} velas.`, "success");
+        this.runEngine();
     },
 
-    startWebSocket() {
-        API.connectWebSocket(CONFIG.API.symbol, (tick) => {
+    startSimulator() {
+        UI.setConnectionStatus(true);
+        UI.log("Conexión simulada establecida. Recibiendo ticks...", "success");
+        
+        this.simInterval = setInterval(() => {
+            const change = (Math.random() - 0.5) * 2;
+            this.simPrice += change;
+            
+            const tick = {
+                symbol: CONFIG.API.symbol,
+                mid: this.simPrice,
+                timestamp: Date.now()
+            };
+
             DataStore.updateTick(tick);
             this.runEngine();
-        }).then(() => {
-            if (API.isConnected) {
-                UI.setConnectionStatus(true);
-                UI.log("Conexión en tiempo real establecida.", "success");
-            } else {
-                UI.setConnectionStatus(false);
-                UI.log("Error de conexión WebSocket.", "error");
-            }
-        });
+        }, 1000);
     },
 
     async changeTimeframe(tf) {
