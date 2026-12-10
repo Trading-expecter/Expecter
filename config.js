@@ -1,13 +1,13 @@
 const CONFIG = {
-  APP:{name:"EXPECTER",version:"3.1.0",defaultTimeframe:"M15"},
+  APP:{name:"EXPECTER",version:"3.2.0",defaultTimeframe:"M15"},
   API:{
     baseUrl:"https://biquote.io",
     hubUrl:"https://biquote.io/hubs/tick",
     symbol:"XAUUSD",
     historyLimit:{H1:168,M30:192,M15:192,M5:288},
-    requestTimeoutMs:12000,
-    restPollMs:5000,
-    restMaxBackoffMs:30000
+    requestTimeoutMs:10000,
+    restPollMs:1000,
+    restMaxBackoffMs:15000
   },
   TIMEFRAMES:{H1:"1h",M30:"30m",M15:"15m",M5:"5m"},
   SMC:{
@@ -19,5 +19,6 @@ const CONFIG = {
     atrPeriod:14,
     requireClosedBars:true
   },
-  COLORS:{up:"#21c995",down:"#ff657a",grid:"#26364d",text:"#8da0ba"}
+  CHART:{defaultBars:70,minBars:18,maxBars:260,axisWidth:78,maxFvgZones:4},
+  COLORS:{up:"#21c995",down:"#ff657a",grid:"#26364d",text:"#8da0ba",axis:"#0b1422",fib:"#e6b85c",swing:"#83aefc",fvgBull:"#21c995",fvgBear:"#ff657a"}
 };

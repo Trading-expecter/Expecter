@@ -17,3 +17,40 @@
 @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr) 320px;padding:16px;gap:14px}.chart-wrap{height:52vh}.audit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:740px){.topbar{height:58px;padding:0 14px}.brand{font-size:12px}.brand-mark{width:30px;height:30px}.market{display:none}.status{font-size:9px}.layout{display:flex;flex-direction:column;padding:13px;gap:13px}.toolbar{align-items:flex-end}.toolbar h1{font-size:21px}.timeframes button{padding:8px 9px}.chart-wrap{height:42vh;min-height:260px;max-height:430px}.chart-head{padding:13px}.chart-head strong{font-size:21px}.chart-head>span{font-size:9px;text-align:right;max-width:130px}.sidebar{display:grid;grid-template-columns:1fr}.panel{padding:14px}.console-panel{min-height:160px}.console{max-height:180px}.notice{font-size:11px}.audit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:370px){.toolbar{display:block}.timeframes{margin-top:12px;width:max-content}.trade-grid{gap:6px}.trade-grid>div{padding:9px}.trade-grid b{font-size:12px}}
+
+/* EXPECTER 3.2 — panel de gráfico tipo plataforma */
+.chart-card{overflow:hidden}
+.chart-head{gap:12px;align-items:center}
+.chart-head-side{display:flex;flex-direction:column;align-items:flex-end;gap:9px;min-width:0;max-width:65%}
+.chart-head-side>span{font-size:10px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+.chart-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.chart-actions button,.chart-overlays button{border:1px solid var(--line);background:#0b1524;color:#b8c8dc;border-radius:7px;min-height:30px;padding:5px 10px;font:700 10px 'DM Mono',monospace;cursor:pointer}
+.chart-actions button:active,.chart-overlays button:active{transform:translateY(1px)}
+.chart-actions button#chart-now{color:var(--green);border-color:#21c99566}
+.chart-actions button#chart-reset-axis{color:var(--blue)}
+.chart-overlays{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid var(--line);background:#0d1828}
+.chart-overlays button{min-height:25px;padding:4px 8px;font-size:9px;color:var(--green);border-color:#21c99566}
+.chart-overlays button.off{color:#75869c;border-color:#35455b;background:#101a29}
+.chart-overlays span{margin-left:auto;color:#71849c;font-size:9px}
+.chart-wrap{overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.chart-wrap canvas{touch-action:none;cursor:grab}
+.chart-wrap canvas:active{cursor:grabbing}
+.chart-foot{min-height:34px}
+@media(max-width:740px){
+  .chart-head{align-items:flex-start;gap:8px;padding:12px}
+  .chart-head-side{max-width:65%;gap:7px}
+  .chart-head-side>span{font-size:9px}
+  .chart-actions{gap:4px}
+  .chart-actions button{min-height:29px;padding:5px 8px;font-size:9px}
+  .chart-overlays{padding:7px 9px;gap:5px}
+  .chart-overlays button{font-size:8px;padding:4px 6px}
+  .chart-overlays span{width:100%;margin-left:0;font-size:8px}
+  .chart-wrap{height:48vh;min-height:320px;max-height:520px}
+}
+@media(max-width:390px){
+  .chart-head{flex-wrap:wrap}
+  .chart-head-side{max-width:100%;width:100%;align-items:flex-start}
+  .chart-head-side>span{text-align:left}
+  .chart-actions{justify-content:flex-start}
+  .chart-wrap{min-height:300px}
+}

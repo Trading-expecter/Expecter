@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1220">
 <meta name="description" content="Expecter XAUUSD: auditor técnico multi-temporal con datos externos y control de conexión.">
 <title>EXPECTER · XAUUSD</title>
-<link rel="stylesheet" href="style.css?v=3.1.0">
+<link rel="stylesheet" href="style.css?v=3.2.0">
 </head>
 <body>
 <header class="topbar">
@@ -23,9 +23,25 @@
       </div>
     </div>
     <div class="chart-card">
-      <div class="chart-head"><div><span class="eyebrow">PRECIO MEDIO · MID</span><strong id="last-price">--</strong></div><span id="chart-meta">Esperando conexión verificable</span></div>
+      <div class="chart-head">
+        <div><span class="eyebrow">XAUUSD · PRECIO MID</span><strong id="last-price">--</strong></div>
+        <div class="chart-head-side"><span id="chart-meta">Esperando conexión verificable</span>
+          <div class="chart-actions">
+            <button id="chart-zoom-out" aria-label="Alejar gráfico">−</button>
+            <button id="chart-zoom-in" aria-label="Acercar gráfico">+</button>
+            <button id="chart-now" aria-label="Volver al precio actual">AHORA</button>
+            <button id="chart-reset-axis" aria-label="Restablecer escala de precios">AUTO</button>
+          </div>
+        </div>
+      </div>
+      <div class="chart-overlays" aria-label="Dibujos del gráfico">
+        <button data-overlay="fvg" aria-pressed="true">FVG</button>
+        <button data-overlay="fib" aria-pressed="true">FIBONACCI</button>
+        <button data-overlay="swings" aria-pressed="true">SWINGS · PDH/PDL · EQH/EQL</button>
+        <span>Arrastra para retroceder · pellizca o usa +/− para zoom</span>
+      </div>
       <div class="chart-wrap"><canvas id="chart-canvas"></canvas><div id="chart-empty" class="chart-empty">Esperando velas reales de XAUUSD…</div></div>
-      <div class="chart-foot"><span>VELAS OHLC · FEED EXTERNO</span><span id="last-update">--</span></div>
+      <div class="chart-foot"><span>OHLC · SEÑALES GRÁFICAS</span><span id="last-update">--</span></div>
     </div>
     <div class="notice"><b>Seguridad:</b> no hay señales si faltan datos, si el feed está vencido o si no existe confirmación multi-temporal. Esta herramienta no ejecuta operaciones.</div>
     <section class="panel audit-panel">
@@ -66,8 +82,8 @@
   </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-<script src="config.js?v=3.1.0"></script><script src="utils.js?v=3.1.0"></script><script src="api.js?v=3.1.0"></script>
-<script src="data.js?v=3.1.0"></script><script src="indicators.js?v=3.1.0"></script><script src="chart.js?v=3.1.0"></script>
-<script src="ui.js?v=3.1.0"></script><script src="events.js?v=3.1.0"></script><script src="alerts.js?v=3.1.0"></script><script src="main.js?v=3.1.0"></script>
+<script src="config.js?v=3.2.0"></script><script src="utils.js?v=3.2.0"></script><script src="api.js?v=3.2.0"></script>
+<script src="data.js?v=3.2.0"></script><script src="indicators.js?v=3.2.0"></script><script src="chart.js?v=3.2.0"></script>
+<script src="ui.js?v=3.2.0"></script><script src="events.js?v=3.2.0"></script><script src="alerts.js?v=3.2.0"></script><script src="main.js?v=3.2.0"></script>
 </body>
 </html>

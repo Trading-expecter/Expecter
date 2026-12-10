@@ -15,10 +15,10 @@ const UI={
     this.el["signal-badge"].className="signal-badge";this.el["signal-badge"].textContent="NO TRADE";this.el["signal-reason"].textContent=reason;
     ["entry","sl","tp1","tp2","rr"].forEach(k=>this.el["val-"+k].textContent="--");
   },
-  renderQuote(q){
+  renderQuote(q,mode="signalr"){
     this.el["last-price"].textContent=Utils.price(q?.mid);this.el["val-price"].textContent=Utils.price(q?.mid);
     this.el["last-update"].textContent=q?Utils.dateTime(q.timestamp):"--";
-    this.el["chart-meta"].textContent=q?`Cotización ${Math.round(q.ageSeconds)} s · ${q.source}`:"Sin cotización";
+    this.el["chart-meta"].textContent=q?(mode==="rest"?`REST respaldo · 1 s · ${q.source}`:`EN VIVO · ${q.source} · ${Math.round(q.ageSeconds)} s`):"Sin cotización";
   },
   renderAudit(a){
     this.el["ctx-h1"].textContent=a.trend.label;this.el["ctx-zone"].textContent=a.zone.label;this.el["ctx-structure"].textContent=a.structure.label;
