@@ -1,6 +1,8 @@
 const UI = {
     elements: {},
     countdownInterval: null,
+    currentSignal: null,
+    currentReason: null,
 
     init() {
         this.elements = {
@@ -21,20 +23,26 @@ const UI = {
         const badge = this.elements.signalBadge;
         if (!badge) return;
         
-        badge.className = 'signal-badge';
-        
-        if (type === 'BUY') {
-            badge.classList.add('buy');
-            badge.textContent = 'COMPRAR';
-        } else if (type === 'SELL') {
-            badge.classList.add('sell');
-            badge.textContent = 'VENDER';
-        } else {
-            badge.textContent = 'ESPERAR';
-        }
+        if (this.currentSignal !== type || this.currentReason !== reason) {
+            badge.className = 'signal-badge';
+            
+            if (type === 'BUY') {
+                badge.classList.add('buy');
+                badge.textContent = 'COMPRAR';
+            } else if (type === 'SELL') {
+                badge.classList.add('sell');
+                badge.textContent = 'VENDER';
+            } else {
+                badge.textContent = 'ESPERAR';
+            }
 
-        if (reason) {
-            this.log(`Estado: ${type} - ${reason}`, type === 'BUY' ? 'success' : type === 'SELL' ? 'error' : '');
+            this.currentSignal = type;
+            this.currentReason = reason;
+
+            if (reason) {
+                const logType = type === 'BUY' ? 'success' : type === 'SELL' ? 'error' : '';
+                this.log(`Estado: ${type} - ${reason}`, logType);
+            }
         }
     },
 
@@ -58,7 +66,7 @@ const UI = {
         output.appendChild(line);
         output.scrollTop = output.scrollHeight;
 
-        if (output.children.length > 50) {
+        if (output.children.length > 30) {
             output.removeChild(output.firstChild);
         }
     },
