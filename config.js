@@ -1,17 +1,20 @@
 const CONFIG = {
-  APP:{name:"EXPECTER",version:"3.0.0",defaultTimeframe:"M15"},
+  APP:{name:"EXPECTER",version:"3.1.0",defaultTimeframe:"M15"},
   API:{
     baseUrl:"https://biquote.io",
     hubUrl:"https://biquote.io/hubs/tick",
     symbol:"XAUUSD",
     historyLimit:{H1:168,M30:192,M15:192,M5:288},
-    requestTimeoutMs:12000
+    requestTimeoutMs:12000,
+    restPollMs:5000,
+    restMaxBackoffMs:30000
   },
   TIMEFRAMES:{H1:"1h",M30:"30m",M15:"15m",M5:"5m"},
   SMC:{
     minRR:2,
     maxQuoteAgeSeconds:180,
     maxTickAgeMs:180000,
+    historyRefreshMs:60000,
     swingLookback:24,
     atrPeriod:14,
     requireClosedBars:true
