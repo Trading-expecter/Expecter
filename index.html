@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<meta name="description" content="Expecter XAUUSD: auditor técnico multi-temporal con datos externos y control de conexión.">
+<meta name="description" content="Expecter XAUUSD: auditor técnico multi-temporal con datos externos y análisis IA.">
 <title>EXPECTER · XAUUSD</title>
-<link rel="stylesheet" href="style.css?v=3.2.0">
+<link rel="stylesheet" href="style.css?v=3.3.0">
+<link rel="stylesheet" href="ai.css?v=1.0.0">
 </head>
 <body>
 <header class="topbar">
@@ -27,30 +28,25 @@
         <div><span class="eyebrow">XAUUSD · PRECIO MID</span><strong id="last-price">--</strong></div>
         <div class="chart-head-side"><span id="chart-meta">Esperando conexión verificable</span>
           <div class="chart-actions">
-            <button id="chart-zoom-out" aria-label="Alejar gráfico">−</button>
-            <button id="chart-zoom-in" aria-label="Acercar gráfico">+</button>
-            <button id="chart-now" aria-label="Volver al precio actual">AHORA</button>
-            <button id="chart-reset-axis" aria-label="Restablecer escala de precios">AUTO</button>
+            <button id="chart-zoom-out" aria-label="Alejar gráfico">−</button><button id="chart-zoom-in" aria-label="Acercar gráfico">+</button>
+            <button id="chart-now" aria-label="Volver al precio actual">AHORA</button><button id="chart-reset-axis" aria-label="Restablecer escala de precios">AUTO</button>
           </div>
         </div>
       </div>
       <div class="chart-overlays" aria-label="Dibujos del gráfico">
-        <button data-overlay="fvg" aria-pressed="true">FVG</button>
-        <button data-overlay="fib" aria-pressed="true">FIBONACCI</button>
+        <button data-overlay="fvg" aria-pressed="true">FVG</button><button data-overlay="fib" aria-pressed="true">FIBONACCI</button>
         <button data-overlay="swings" aria-pressed="true">SWINGS · PDH/PDL · EQH/EQL</button>
         <span>Arrastra para retroceder · pellizca o usa +/− para zoom</span>
       </div>
       <div class="chart-wrap"><canvas id="chart-canvas"></canvas><div id="chart-empty" class="chart-empty">Esperando velas reales de XAUUSD…</div></div>
-      <div class="chart-foot"><span>OHLC · SEÑALES GRÁFICAS</span><span id="last-update">--</span></div>
+      <div class="chart-foot"><span>OHLC · SEÑALES GRÁFICAS · IA</span><span id="last-update">--</span></div>
     </div>
-    <div class="notice"><b>Seguridad:</b> no hay señales si faltan datos, si el feed está vencido o si no existe confirmación multi-temporal. Esta herramienta no ejecuta operaciones.</div>
+    <div class="notice"><b>Seguridad:</b> no hay señales si faltan datos o la cotización está vencida. Esta herramienta no ejecuta operaciones.</div>
     <section class="panel audit-panel">
       <div class="panel-title">AUDITORÍA DE CONFLUENCIAS <span id="audit-state">PENDIENTE</span></div>
       <div class="audit-grid">
-        <div><small>H1 · CONTEXTO</small><b id="audit-h1">--</b></div>
-        <div><small>M30 · ZONA</small><b id="audit-m30">--</b></div>
-        <div><small>M15 · ESTRUCTURA</small><b id="audit-m15">--</b></div>
-        <div><small>M5 · CONFIRMACIÓN</small><b id="audit-m5">--</b></div>
+        <div><small>H1 · CONTEXTO</small><b id="audit-h1">--</b></div><div><small>M30 · ZONA</small><b id="audit-m30">--</b></div>
+        <div><small>M15 · ESTRUCTURA</small><b id="audit-m15">--</b></div><div><small>M5 · CONFIRMACIÓN</small><b id="audit-m5">--</b></div>
       </div>
       <p id="audit-notes" class="reason">Cargando datos independientes de cada temporalidad…</p>
     </section>
@@ -58,8 +54,7 @@
   <aside class="sidebar">
     <section class="panel decision">
       <div class="panel-title"><span>DECISIÓN DEL SISTEMA</span><span class="live-pill">XAUUSD</span></div>
-      <div id="signal-badge" class="signal-badge">NO TRADE</div>
-      <p id="signal-reason" class="reason">Esperando datos verificables…</p>
+      <div id="signal-badge" class="signal-badge">NO TRADE</div><p id="signal-reason" class="reason">Esperando datos verificables…</p>
       <div class="trade-grid">
         <div><small>ENTRADA</small><b id="val-entry">--</b></div><div><small>STOP LOSS</small><b id="val-sl">--</b></div>
         <div><small>OBJETIVO 1</small><b id="val-tp1">--</b></div><div><small>OBJETIVO 2</small><b id="val-tp2">--</b></div>
@@ -68,16 +63,23 @@
     </section>
     <section class="panel context">
       <div class="panel-title">CONTEXTO TÉCNICO</div>
-      <div class="context-row"><span>Tendencia H1</span><b id="ctx-h1">--</b></div>
-      <div class="context-row"><span>Zona M30</span><b id="ctx-zone">--</b></div>
-      <div class="context-row"><span>Estructura M15</span><b id="ctx-structure">--</b></div>
-      <div class="context-row"><span>Liquidez</span><b id="ctx-liquidity">--</b></div>
-      <div class="context-row"><span>FVG</span><b id="ctx-fvg">--</b></div>
-      <div class="context-row"><span>Fibonacci</span><b id="ctx-fib">--</b></div>
+      <div class="context-row"><span>Tendencia H1</span><b id="ctx-h1">--</b></div><div class="context-row"><span>Zona M30</span><b id="ctx-zone">--</b></div>
+      <div class="context-row"><span>Estructura M15</span><b id="ctx-structure">--</b></div><div class="context-row"><span>Liquidez</span><b id="ctx-liquidity">--</b></div>
+      <div class="context-row"><span>FVG</span><b id="ctx-fvg">--</b></div><div class="context-row"><span>Fibonacci</span><b id="ctx-fib">--</b></div>
+    </section>
+    <section class="panel ai-panel">
+      <div class="panel-title"><span>ANALISTA IA · DIBUJO INTELIGENTE</span><span id="ai-status" class="ai-state">SIN CONFIGURAR</span></div>
+      <p class="ai-help">La IA lee velas reales de H1, M30, M15 y M5. Sus zonas y marcas se pintan en el gráfico de la temporalidad seleccionada.</p>
+      <label for="ai-key">Clave nueva de OpenRouter</label>
+      <input id="ai-key" type="password" autocomplete="off" placeholder="sk-or-…" />
+      <div class="ai-buttons"><button id="ai-save">Guardar en este navegador</button><button id="ai-clear">Borrar clave</button></div>
+      <button id="ai-run" class="ai-primary">ANALIZAR Y DIBUJAR</button>
+      <button id="ai-erase" class="ai-secondary">Borrar dibujos IA</button>
+      <p id="ai-summary" class="ai-summary">Esperando configuración de IA.</p><div id="ai-details" class="ai-details"></div>
+      <p class="ai-disclaimer">La IA puede equivocarse. Las marcas son análisis, no órdenes. No se ejecutan operaciones.</p>
     </section>
     <section class="panel console-panel">
-      <div class="panel-title">REGISTRO DEL SISTEMA <button id="clear-log" class="text-button">Limpiar</button></div>
-      <div id="console-output" class="console"></div>
+      <div class="panel-title">REGISTRO DEL SISTEMA <button id="clear-log" class="text-button">Limpiar</button></div><div id="console-output" class="console"></div>
     </section>
   </aside>
 </main>
@@ -85,5 +87,5 @@
 <script src="config.js?v=3.2.0"></script><script src="utils.js?v=3.2.0"></script><script src="api.js?v=3.2.0"></script>
 <script src="data.js?v=3.2.0"></script><script src="indicators.js?v=3.2.0"></script><script src="chart.js?v=3.2.0"></script>
 <script src="ui.js?v=3.2.0"></script><script src="events.js?v=3.2.0"></script><script src="alerts.js?v=3.2.0"></script><script src="main.js?v=3.2.0"></script>
-</body>
-</html>
+<script src="ai.js?v=1.0.0"></script>
+</body></html>
