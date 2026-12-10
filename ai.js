@@ -1,13 +1,47 @@
 import { CONFIG } from './config.js';
 
 function parseJsonContent(content) {
-  const text = String(content ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  try { return JSON.parse(text); } catch {
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start >= 0 && end > start) return JSON.parse(text.slice(start, end + 1));
-    throw new Error('La IA devolvió una respuesta que no es JSON válido.');
+  const raw = String(content ?? '').trim();
+  if (!raw) throw new Error('OpenRouter devolvió contenido vacío. Comprueba el modelo seleccionado y vuelve a intentar.');
+
+  // Primero acepta JSON puro o bloques Markdown ```json.
+  const unfenced = raw
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+  try {
+    const parsed = JSON.parse(unfenced);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+  } catch { /* intenta extraer el primer objeto JSON completo */ }
+
+  // Extrae un objeto equilibrando llaves, sin confundirse con llaves dentro de strings.
+  const first = unfenced.indexOf('{');
+  if (first >= 0) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = first; i < unfenced.length; i += 1) {
+      const ch = unfenced[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === '{') depth += 1;
+      else if (ch === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          try {
+            const parsed = JSON.parse(unfenced.slice(first, i + 1));
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+          } catch { break; }
+        }
+      }
+    }
   }
+  throw new Error(`OpenRouter no devolvió JSON válido. Respuesta recibida: ${raw.slice(0, 220)}`);
 }
 
 function cleanText(value, maxLength = 500) {
@@ -55,6 +89,9 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
       model: String(model || CONFIG.defaultAiModel).trim(),
       temperature: 0.2,
       max_tokens: 650,
+      // Fuerza salida JSON; require_parameters evita rutas que ignoren este formato.
+      response_format: { type: 'json_object' },
+      provider: { require_parameters: true },
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: JSON.stringify(context) },
@@ -68,7 +105,9 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
     const message = payload?.error?.message || `OpenRouter respondió HTTP ${response.status}.`;
     throw new Error(message);
   }
-  const rawContent = payload?.choices?.[0]?.message?.content;
+  const message = payload?.choices?.[0]?.message;
+  if (message?.refusal) throw new Error(`El modelo rechazó el análisis: ${String(message.refusal).slice(0, 180)}`);
+  const rawContent = message?.content;
   const content = Array.isArray(rawContent)
     ? rawContent.map(part => typeof part === 'string' ? part : part?.text ?? '').join('\n')
     : rawContent;

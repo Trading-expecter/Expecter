@@ -1,4 +1,4 @@
-# EXPECTER XAUUSD 4.0.0
+# EXPECTER XAUUSD 4.0.1
 
 Proyecto estático e independiente para GitHub Pages. Utiliza **BiQuote.io** como fuente de cotizaciones e historial, dibuja velas y estructuras técnicas y permite pedir una lectura explicativa a OpenRouter.
 
