@@ -3,145 +3,192 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a1220">
+  <meta name="theme-color" content="#070d17">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="EXPECTER: auditoría técnica multi-temporal de XAUUSD con datos de BiQuote.io.">
   <title>EXPECTER · XAUUSD</title>
   <link rel="preconnect" href="https://biquote.io" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=4.0.0">
+  <link rel="stylesheet" href="./styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js" defer></script>
-  <script type="module" src="./app.js?v=4.0.0"></script>
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
   <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="EXPECTER inicio" aria-current="page">
+    <header class="app-header">
+      <div class="brand">
         <span class="brand-mark" aria-hidden="true">E</span>
-        <span class="brand-copy"><strong>EXPECTER</strong><small>XAUUSD TERMINAL <i>4.0</i></small></span>
-      </a>
-      <div class="topbar-center" role="status" aria-live="polite">
-        <span class="connection-dot" id="connection-dot" aria-hidden="true"></span>
-        <span id="connection-label">CONECTANDO CON BIQUOTE</span>
-        <span class="topbar-separator" aria-hidden="true">·</span>
-        <span id="last-update">Esperando datos</span>
+        <span class="brand-name">EXPECTER</span>
       </div>
-      <div class="topbar-actions">
-        <button class="icon-button" id="refresh-button" type="button" title="Actualizar datos" aria-label="Actualizar datos">↻</button>
-        <button class="settings-button" id="settings-open" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> Configuración</button>
+      <div class="status-pill" role="status" aria-live="polite">
+        <span class="connection-dot" id="connection-dot" aria-hidden="true"></span>
+        <span id="connection-label">CONECTANDO</span>
       </div>
     </header>
 
-    <main>
-      <section class="market-strip" aria-label="Cotización XAUUSD">
-        <div class="market-symbol"><span class="gold-icon" aria-hidden="true">Au</span><div><strong>ORO / DÓLAR</strong><small>XAUUSD · OTC · BIQUOTE</small></div></div>
-        <div class="market-price">
-          <span class="muted-label">PRECIO MID</span>
-          <output id="quote-mid" aria-live="polite" aria-atomic="true">—</output>
-          <small id="quote-stale">Esperando cotización válida</small>
+    <main class="app-content" id="app-content">
+      
+      <section id="view-chart" class="view active">
+        <div class="market-strip">
+          <div class="market-price">
+            <span class="muted-label">XAUUSD · MID</span>
+            <output id="quote-mid" aria-live="polite" aria-atomic="true">—</output>
+            <small id="quote-stale">Esperando cotización</small>
+          </div>
+          <div class="market-details">
+            <div><span class="muted-label">BID/ASK</span><strong id="quote-bidask">— / —</strong></div>
+            <div><span class="muted-label">SPREAD</span><strong id="quote-spread">—</strong></div>
+            <div><span class="muted-label">CAMBIO</span><strong id="quote-change">—</strong></div>
+          </div>
+          <div class="market-state-bar" role="status" aria-live="polite">
+            <span class="session-dot" id="session-dot" aria-hidden="true"></span>
+            <strong id="market-state">SIN DATOS</strong>
+            <small id="market-source">BiQuote</small>
+          </div>
         </div>
-        <div class="market-metric"><span class="muted-label">BID / ASK</span><strong id="quote-bidask">— / —</strong><small>Compra / venta</small></div>
-        <div class="market-metric"><span class="muted-label">SPREAD</span><strong id="quote-spread">—</strong><small>USD</small></div>
-        <div class="market-metric"><span class="muted-label">CAMBIO DIARIO</span><strong id="quote-change">—</strong><small>BiQuote</small></div>
-        <div class="market-session" role="status" aria-live="polite">
-          <span class="session-dot" id="session-dot" aria-hidden="true"></span>
-          <strong id="market-state">SIN DATOS EN VIVO</strong>
-          <small id="market-source">No se aceptan precios antiguos</small>
+
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div class="timeframe-tabs" role="group" aria-label="Temporalidad">
+              <button type="button" data-timeframe="H1" aria-pressed="false">H1</button>
+              <button type="button" data-timeframe="M30" aria-pressed="false">M30</button>
+              <button type="button" data-timeframe="M15" aria-pressed="false">M15</button>
+              <button type="button" data-timeframe="M5" class="active" aria-pressed="true">M5</button>
+            </div>
+            <span class="chart-summary" id="chart-summary">Velas cerradas</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="price-chart" role="img" aria-label="Gráfico de velas XAUUSD"></canvas>
+          </div>
+          <div class="chart-footer">
+            <span id="chart-bars">0 velas</span>
+            <span id="last-update">Esperando</span>
+          </div>
         </div>
       </section>
 
-      <div class="notice-bar" id="safety-notice" role="note">
-        <span class="notice-icon" aria-hidden="true">!</span>
-        <span>Modo de análisis: no envía órdenes. Las señales se bloquean si la cotización no es válida o faltan confirmaciones.</span>
-        <button type="button" id="notice-dismiss" aria-label="Cerrar aviso">×</button>
-      </div>
+      <section id="view-analysis" class="view">
+        <div class="panel decision-panel">
+          <div class="panel-header">
+            <span class="eyebrow">ESTADO DEL SISTEMA</span>
+            <span class="decision-indicator" id="decision-indicator" aria-hidden="true"></span>
+          </div>
+          <div class="decision-state" id="decision-state" role="status" aria-live="polite">
+            <span class="state-icon" aria-hidden="true">…</span>
+            <strong>ESPERANDO DATOS</strong>
+            <small>La cotización y las velas se validarán antes de analizar.</small>
+          </div>
+          <div class="decision-reason" id="decision-reason">Sin cotización vigente no se calculan operaciones.</div>
+          <div class="setup-levels" id="setup-levels">
+            <div><span>ENTRADA</span><strong>—</strong></div>
+            <div><span>STOP LOSS</span><strong>—</strong></div>
+            <div><span>TAKE PROFIT</span><strong>—</strong></div>
+            <div><span>R:R</span><strong>—</strong></div>
+          </div>
+        </div>
 
-      <section class="dashboard-grid" aria-label="Panel de análisis y operaciones">
-        <div class="main-column">
-          <section class="panel chart-panel" aria-labelledby="chart-heading">
-            <div class="panel-heading chart-heading">
-              <div><span class="eyebrow">ANÁLISIS DE MERCADO</span><h1 id="chart-heading">Gráfico de XAUUSD <span class="live-tag">● LIVE</span></h1></div>
-              <div class="chart-legend" aria-hidden="true"><span><i class="legend-up"></i> Alcista</span><span><i class="legend-down"></i> Bajista</span><span><i class="legend-fvg"></i> FVG</span></div>
+        <div class="panel">
+          <div class="panel-header"><span class="eyebrow">AUDITORÍA TÉCNICA</span></div>
+          <div class="audit-grid" id="audit-grid" role="list"></div>
+          <div class="checks-list" id="checks-list" role="list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="eyebrow">ESTRUCTURAS DETECTADAS</span></div>
+          <div class="structure-list" id="structure-list" role="list"></div>
+        </div>
+      </section>
+
+      <section id="view-ai" class="view">
+        <div class="panel ai-panel">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">ANALISTA ASISTIDO</span>
+              <h2>Lectura de IA</h2>
             </div>
-            <div class="chart-toolbar">
-              <div class="timeframe-tabs" role="group" aria-label="Temporalidad del gráfico">
-                <button type="button" data-timeframe="H1" aria-pressed="false">H1</button>
-                <button type="button" data-timeframe="M30" aria-pressed="false">M30</button>
-                <button type="button" data-timeframe="M15" aria-pressed="false">M15</button>
-                <button type="button" data-timeframe="M5" class="active" aria-pressed="true">M5</button>
+            <button type="button" class="primary-button" id="ai-analyze" disabled>✦ Analizar</button>
+          </div>
+          <div class="ai-content" id="ai-content" role="status" aria-live="polite">
+            <div class="ai-placeholder">
+              <span class="ai-spark" aria-hidden="true">✦</span>
+              <div>
+                <strong>La IA está lista para interpretar el contexto.</strong>
+                <p>Configura tu clave de Groq y solicita un análisis.</p>
               </div>
-              <div class="chart-summary" id="chart-summary">Velas cerradas · Fuente BiQuote</div>
             </div>
-            <div class="chart-wrap">
-              <canvas id="price-chart" role="img" aria-label="Gráfico de velas de XAUUSD con zonas FVG, order blocks, barridos de liquidez y niveles BOS detectados por el motor determinista"></canvas>
-            </div>
-            <div class="chart-footer"><span id="chart-bars">— velas cargadas</span><span>UTC · Velas cerradas para análisis</span></div>
-            <div class="annotation-legend" aria-hidden="true"><span>Marcas:</span><span class="annotation-chip">FVG</span><span class="annotation-chip">BOS</span><span class="annotation-chip">SWEEP</span><span class="annotation-chip">OB</span><span class="annotation-chip">LIQUIDITY</span></div>
-          </section>
-
-          <section class="panel audit-panel" aria-labelledby="audit-heading">
-            <div class="panel-heading"><div><span class="eyebrow">CONFLUENCIA MULTI-TEMPORAL</span><h2 id="audit-heading">Auditoría técnica</h2></div><span class="panel-subtitle">H1 → M30 → M15 → M5</span></div>
-            <div class="audit-grid" id="audit-grid" role="list">
-              <div class="audit-card" role="listitem"><span>H1 · DIRECCIÓN</span><strong>—</strong><small>Esperando historial</small></div>
-              <div class="audit-card" role="listitem"><span>M30 · CONTEXTO</span><strong>—</strong><small>Esperando historial</small></div>
-              <div class="audit-card" role="listitem"><span>M15 · ZONA</span><strong>—</strong><small>Esperando historial</small></div>
-              <div class="audit-card" role="listitem"><span>M5 · CONFIRMACIÓN</span><strong>—</strong><small>Esperando historial</small></div>
-            </div>
-            <div class="checks-list" id="checks-list" role="list"><span class="empty-line" role="listitem">La auditoría aparecerá cuando se reciban velas válidas.</span></div>
-          </section>
-
-          <section class="panel ai-panel" aria-labelledby="ai-heading">
-            <div class="panel-heading"><div><span class="eyebrow">ANALISTA ASISTIDO</span><h2 id="ai-heading">Lectura de IA</h2></div><button type="button" class="primary-button" id="ai-analyze" disabled>✦ Analizar con IA</button></div>
-            <div class="ai-content" id="ai-content" role="status" aria-live="polite"><div class="ai-placeholder"><span class="ai-spark" aria-hidden="true">✦</span><div><strong>La IA está lista para interpretar el contexto.</strong><p>Configura tu clave de OpenRouter y solicita un análisis. La IA solo puede destacar estructuras que el motor haya detectado en las velas.</p></div></div></div>
-            <div class="ai-footnote">La IA explica el contexto; no puede inventar precios ni anular el bloqueo de riesgo del motor.</div>
-          </section>
+          </div>
+          <div class="ai-footnote">La IA explica el contexto; no puede inventar precios ni anular el bloqueo de riesgo del motor.</div>
         </div>
-
-        <aside class="side-column" aria-label="Panel de decisión y registro">
-          <section class="panel decision-panel" aria-labelledby="decision-heading">
-            <div class="panel-heading"><div><span class="eyebrow">ESTADO DEL SISTEMA</span><h2 id="decision-heading">Decisión EXPECTER</h2></div><span class="decision-indicator" id="decision-indicator" aria-hidden="true"></span></div>
-            <div class="decision-state" id="decision-state" role="status" aria-live="polite"><span class="state-icon" aria-hidden="true">…</span><strong>ESPERANDO DATOS</strong><small>La cotización y las velas se validarán antes de analizar.</small></div>
-            <div class="decision-reason" id="decision-reason">Sin una cotización vigente no se calculan operaciones.</div>
-            <div class="setup-levels" id="setup-levels"><div><span>ENTRADA</span><strong>—</strong></div><div><span>STOP LOSS</span><strong>—</strong></div><div><span>TAKE PROFIT</span><strong>—</strong></div><div><span>R:R</span><strong>—</strong></div></div>
-            <div class="decision-disclaimer">Señal técnica de prueba. No es una orden ni una recomendación financiera.</div>
-          </section>
-
-          <section class="panel structure-panel" aria-labelledby="structure-heading">
-            <div class="panel-heading"><div><span class="eyebrow">ESTRUCTURAS DETECTADAS</span><h2 id="structure-heading">Mapa ICT / SMC</h2></div></div>
-            <div class="structure-list" id="structure-list" role="list"><span class="empty-line" role="listitem">Sin estructuras verificadas todavía.</span></div>
-          </section>
-
-          <section class="panel journal-panel" aria-labelledby="journal-heading">
-            <div class="panel-heading"><div><span class="eyebrow">PRUEBAS EN DEMO</span><h2 id="journal-heading">Registro de resultados</h2></div><span class="local-tag">LOCAL</span></div>
-            <div class="winrate-block"><div><span class="muted-label">WIN RATE</span><strong id="win-rate">0%</strong></div><div class="winrate-counts"><span class="win-count" id="wins-count">0 ganadas</span><span class="loss-count" id="losses-count">0 perdidas</span></div></div>
-            <div class="journal-actions"><button type="button" class="win-button" data-outcome="win">＋ Ganada</button><button type="button" class="loss-button" data-outcome="loss">＋ Perdida</button></div>
-            <div class="journal-list" id="journal-list" role="list"><span class="empty-line" role="listitem">Todavía no hay resultados registrados.</span></div>
-            <button type="button" class="text-button" id="journal-clear">Borrar registro local</button>
-          </section>
-
-          <section class="provider-card" aria-label="Proveedor de datos">
-            <span class="provider-mark" aria-hidden="true">BQ</span>
-            <div><strong>DATOS DE MERCADO</strong><span>BiQuote.io · REST + SignalR</span><small>Feed indicativo MT5 / OTC</small></div>
-            <a href="https://biquote.io/docs/" target="_blank" rel="noopener noreferrer" aria-label="Documentación de BiQuote">↗</a>
-          </section>
-        </aside>
       </section>
+
+      <section id="view-journal" class="view">
+        <div class="panel journal-panel">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">PRUEBAS EN DEMO</span>
+              <h2>Registro</h2>
+            </div>
+            <span class="local-tag">LOCAL</span>
+          </div>
+          <div class="winrate-block">
+            <div>
+              <span class="muted-label">WIN RATE</span>
+              <strong id="win-rate">0%</strong>
+            </div>
+            <div class="winrate-counts">
+              <span class="win-count" id="wins-count">0 ganadas</span>
+              <span class="loss-count" id="losses-count">0 perdidas</span>
+            </div>
+          </div>
+          <div class="journal-actions">
+            <button type="button" class="win-button" data-outcome="win">＋ Ganada</button>
+            <button type="button" class="loss-button" data-outcome="loss">＋ Perdida</button>
+          </div>
+          <div class="journal-list" id="journal-list" role="list"></div>
+          <button type="button" class="text-button" id="journal-clear">Borrar registro local</button>
+        </div>
+      </section>
+
     </main>
 
-    <footer class="footer"><span>EXPECTER 4.0.0</span><span>Hecho para análisis de XAUUSD · Sin ejecución automática</span><span>Datos indicativos de BiQuote.io</span></footer>
+    <nav class="bottom-nav">
+      <button type="button" class="nav-btn active" data-view="chart">
+        <span class="nav-icon">📊</span>
+        <span>Gráfico</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="analysis">
+        <span class="nav-icon">⚡</span>
+        <span>Análisis</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="ai">
+        <span class="nav-icon">✨</span>
+        <span>IA</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="journal">
+        <span class="nav-icon">📝</span>
+        <span>Diario</span>
+      </button>
+    </nav>
   </div>
 
   <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-heading">
     <form method="dialog" class="settings-card" id="settings-form">
-      <div class="dialog-heading"><div><span class="eyebrow">PREFERENCIAS</span><h2 id="settings-heading">Configuración de IA</h2></div><button class="icon-button" value="cancel" aria-label="Cerrar">×</button></div>
-      <label for="openrouter-key">Clave API de OpenRouter</label>
-      <input id="openrouter-key" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave privada de OpenRouter">
-      <p class="field-help">BiQuote no necesita clave. Este campo es solo para OpenRouter. La clave se guarda en este navegador y no se incluye en los archivos del proyecto.</p>
+      <div class="dialog-heading">
+        <div>
+          <span class="eyebrow">PREFERENCIAS</span>
+          <h2 id="settings-heading">Configuración de IA</h2>
+        </div>
+        <button type="button" class="icon-button" id="settings-cancel" aria-label="Cerrar">×</button>
+      </div>
+      <label for="openrouter-key">Clave API de Groq</label>
+      <input id="openrouter-key" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_...">
+      <p class="field-help">La clave se guarda en este navegador.</p>
       <label for="ai-model">Modelo de IA</label>
-      <input id="ai-model" type="text" value="openrouter/free" spellcheck="false">
-      <p class="security-note"><strong>Seguridad:</strong> GitHub Pages ejecuta el código en el navegador. Una clave guardada aquí no es un secreto de servidor; no la compartas ni uses una clave expuesta anteriormente.</p>
-      <div class="dialog-actions"><button type="button" class="secondary-button" id="settings-cancel">Cancelar</button><button type="button" class="primary-button" id="settings-save">Guardar configuración</button></div>
+      <input id="ai-model" type="text" value="openai/gpt-oss-120b" spellcheck="false">
+      <div class="dialog-actions">
+        <button type="button" class="primary-button" id="settings-save">Guardar</button>
+      </div>
       <div class="settings-status" id="settings-status" role="status"></div>
     </form>
   </dialog>
@@ -150,7 +197,7 @@
 
   <noscript>
     <div style="position:fixed;inset:0;background:#070d17;color:#e8eef8;display:grid;place-items:center;padding:24px;font-family:system-ui,sans-serif;text-align:center;z-index:100">
-      <div><h1 style="margin:0 0 8px;font-size:20px">EXPECTER requiere JavaScript</h1><p style="margin:0;color:#8796aa;font-size:13px;max-width:360px">Este panel consulta BiQuote.io en tiempo real y valida los datos en el navegador. Activa JavaScript para continuar.</p></div>
+      <div><h1 style="margin:0 0 8px;font-size:20px">EXPECTER requiere JavaScript</h1><p style="margin:0;color:#8796aa;font-size:13px;max-width:360px">Este panel consulta BiQuote.io en tiempo real. Activa JavaScript para continuar.</p></div>
     </div>
   </noscript>
 </body>

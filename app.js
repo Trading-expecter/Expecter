@@ -34,6 +34,18 @@ let freshnessTimer = null;
 let lastErrorLog = '';
 let lastErrorLogAt = 0;
 
+function initSettingsButton() {
+  const header = document.querySelector('.app-header');
+  if (header && !$('settings-open')) {
+    const btn = document.createElement('button');
+    btn.id = 'settings-open';
+    btn.innerHTML = '⚙';
+    btn.setAttribute('aria-label', 'Configuración');
+    btn.style.cssText = 'font-size: 20px; padding: 8px; margin-left: auto; margin-right: 12px; color: #94a3b8; min-height: 44px; min-width: 44px;';
+    header.insertBefore(btn, header.lastElementChild);
+  }
+}
+
 function log(message, type = 'info') {
   const now = Date.now();
   const key = `${type}:${message}`;
@@ -56,7 +68,7 @@ function toast(message, type = 'info') {
 function setConnectionStatus(kind, message) {
   const dot = $('connection-dot');
   dot.className = `connection-dot ${kind === 'live' ? 'live' : kind === 'error' ? 'error' : ''}`;
-  $('connection-label').textContent = kind === 'live' ? 'BIQUOTE · SIGNALR' : kind === 'error' ? 'BIQUOTE · SIN CONEXIÓN' : kind === 'reconnecting' ? 'RECONECTANDO' : 'BIQUOTE · RESPALDO REST';
+  $('connection-label').textContent = kind === 'live' ? 'SIGNALR' : kind === 'error' ? 'SIN CONEXIÓN' : kind === 'reconnecting' ? 'RECONECTANDO' : 'REST';
   if (message) log(message, kind === 'error' ? 'error' : 'info');
 }
 
@@ -68,7 +80,7 @@ function updateQuoteView() {
     $('quote-spread').textContent = '—';
     $('quote-change').textContent = '—';
     $('quote-stale').textContent = state.quoteError;
-    $('market-state').textContent = 'SIN DATOS EN VIVO';
+    $('market-state').textContent = 'SIN DATOS';
     $('market-source').textContent = 'Señales bloqueadas';
     $('session-dot').className = 'session-dot error';
     return;
@@ -81,11 +93,11 @@ function updateQuoteView() {
   $('quote-spread').textContent = formatPrice(quote.spread, 2);
   $('quote-change').textContent = quote.dayDiffPercent === null ? '—' : `${quote.dayDiffPercent > 0 ? '+' : ''}${quote.dayDiffPercent.toFixed(2)}%`;
   $('quote-change').className = quote.dayDiffPercent > 0 ? 'tone-bull' : quote.dayDiffPercent < 0 ? 'tone-bear' : '';
-  $('quote-stale').textContent = `Cotización de hace ${ageText}`;
+  $('quote-stale').textContent = `Hace ${ageText}`;
   $('market-source').textContent = `${quote.source} · ${quote.marketState}`;
 
   const open = quote.marketState.toLowerCase() === 'open' && state.quoteValid;
-  $('market-state').textContent = open ? 'MERCADO ABIERTO' : quote.marketState.toLowerCase() === 'closed' ? 'MERCADO CERRADO' : state.quoteValid ? 'COTIZACIÓN VÁLIDA' : 'SIN DATOS EN VIVO';
+  $('market-state').textContent = open ? 'ABIERTO' : quote.marketState.toLowerCase() === 'closed' ? 'CERRADO' : state.quoteValid ? 'VÁLIDO' : 'SIN DATOS';
   $('session-dot').className = `session-dot ${open ? 'live' : state.quoteValid ? '' : 'error'}`;
 }
 
@@ -103,28 +115,28 @@ function updateChart() {
   const overlays = state.analysis?.frames?.[tf]?.overlays ?? [];
   chart.setData(displayBars, overlays, tf);
   chart.setQuote(quoteIsFresh() ? state.quote : null);
-  $('chart-bars').textContent = `${bars.length}${openBar ? ' + 1 abierta' : ''} velas`;
-  $('chart-summary').textContent = `${tf} · ${bars.length} cerradas · ${CONFIG.provider}`;
+  $('chart-bars').textContent = `${bars.length}${openBar ? ' + 1' : ''} velas`;
+  $('chart-summary').textContent = `${tf} · Cerradas`;
 }
 
 function renderAudit() {
   const frames = state.analysis?.frames ?? {};
   const cards = [
-    { id: 'H1', title: 'H1 · DIRECCIÓN', value: frames.H1?.direction, description: `EMA20 / EMA50` },
-    { id: 'M30', title: 'M30 · CONTEXTO', value: frames.M30?.structure?.direction || frames.M30?.direction, description: frames.M30?.structure?.event || 'Estructura / tendencia' },
-    { id: 'M15', title: 'M15 · ZONA', value: frames.M15?.fvgs?.at(-1)?.direction ?? 'SIN FVG', description: frames.M15?.sweeps?.length ? 'Barrido reciente' : 'Sin barrido reciente' },
-    { id: 'M5', title: 'M5 · CONFIRMACIÓN', value: frames.M5?.structure?.direction || frames.M5?.direction, description: frames.M5?.structure?.event || 'Estructura / tendencia' },
+    { id: 'H1', title: 'H1 · DIR', value: frames.H1?.direction, description: `EMA20/50` },
+    { id: 'M30', title: 'M30 · CTX', value: frames.M30?.structure?.direction || frames.M30?.direction, description: frames.M30?.structure?.event || 'Estructura' },
+    { id: 'M15', title: 'M15 · ZONA', value: frames.M15?.fvgs?.at(-1)?.direction ?? 'SIN FVG', description: frames.M15?.sweeps?.length ? 'Barrido' : 'Sin barrido' },
+    { id: 'M5', title: 'M5 · CONF', value: frames.M5?.structure?.direction || frames.M5?.direction, description: frames.M5?.structure?.event || 'Estructura' },
   ];
   $('audit-grid').innerHTML = cards.map(card => {
     const value = card.value ?? '—';
-    const tone = value === 'BULLISH' ? 'tone-bull' : value === 'BEARISH' ? 'tone-bear' : 'tone-neutral';
+    const tone = value === 'BULLISH' ? 'tone-bull' : value === 'BEARISH' ? 'tone-bear' : '';
     return `<div class="audit-card"><span>${card.title}</span><strong class="${tone}">${escapeHtml(value)}</strong><small>${escapeHtml(card.description)}</small></div>`;
   }).join('');
 
   const checks = state.analysis?.checks ?? [];
   $('checks-list').innerHTML = checks.length ? checks.map(check => `
     <div class="check-item ${check.ok ? 'ok' : ''}"><span class="check-icon">${check.ok ? '✓' : '×'}</span><span>${escapeHtml(check.name)}</span></div>
-  `).join('') : '<span class="empty-line">La auditoría aparecerá cuando se reciban velas válidas.</span>';
+  `).join('') : '<span class="empty-line">Esperando velas válidas.</span>';
 }
 
 function renderDecision() {
@@ -137,28 +149,28 @@ function renderDecision() {
 
   if (!valid) {
     root.className = 'decision-state';
-    root.innerHTML = '<span class="state-icon">!</span><strong>SIN DATOS EN VIVO</strong><small>Se bloquean las señales hasta recibir XAUUSD vigente de BiQuote.</small>';
+    root.innerHTML = '<span class="state-icon">!</span><strong>SIN DATOS</strong><small>Se bloquean las señales hasta recibir XAUUSD vigente.</small>';
     indicator.className = 'decision-indicator no';
     $('decision-reason').textContent = state.quoteError || 'La cotización no supera la validación de frescura.';
-    $('setup-levels').innerHTML = ['ENTRADA', 'STOP LOSS', 'TAKE PROFIT', 'R:R'].map(label => `<div><span>${label}</span><strong>—</strong></div>`).join('');
+    $('setup-levels').innerHTML = ['ENTRADA', 'STOP', 'TARGET', 'R:R'].map(label => `<div><span>${label}</span><strong>—</strong></div>`).join('');
     return;
   }
 
   if (setup) {
     const long = setup.direction === 'BULLISH';
     root.className = `decision-state ${long ? 'trade-long' : 'trade-short'}`;
-    root.innerHTML = `<span class="state-icon">${long ? '↗' : '↘'}</span><strong class="${long ? 'tone-bull' : 'tone-bear'}">${long ? 'LONG' : 'SHORT'} · SETUP</strong><small>Confluencias confirmadas · No ejecuta órdenes.</small>`;
+    root.innerHTML = `<span class="state-icon">${long ? '↗' : '↘'}</span><strong class="${long ? 'tone-bull' : 'tone-bear'}">${long ? 'LONG' : 'SHORT'}</strong><small>Confluencias confirmadas.</small>`;
     indicator.className = 'decision-indicator ok';
     $('decision-reason').textContent = analysis.reason;
     $('setup-levels').innerHTML = [
-      ['ENTRADA', setup.entry], ['STOP LOSS', setup.stop], ['TAKE PROFIT', setup.target], ['R:R', `${setup.rr.toFixed(2)}:1`],
+      ['ENTRADA', setup.entry], ['STOP', setup.stop], ['TARGET', setup.target], ['R:R', `${setup.rr.toFixed(2)}:1`],
     ].map(([label, value]) => `<div><span>${label}</span><strong>${typeof value === 'number' ? formatPrice(value) : value}</strong></div>`).join('');
   } else {
     root.className = 'decision-state';
-    root.innerHTML = '<span class="state-icon">Ⅱ</span><strong>NO TRADE</strong><small>El sistema espera que todas las condiciones coincidan.</small>';
+    root.innerHTML = '<span class="state-icon">Ⅱ</span><strong>NO TRADE</strong><small>El sistema espera confluencias.</small>';
     indicator.className = 'decision-indicator no';
-    $('decision-reason').textContent = analysis?.reason ?? 'Esperando análisis de velas.';
-    $('setup-levels').innerHTML = ['ENTRADA', 'STOP LOSS', 'TAKE PROFIT', 'R:R'].map(label => `<div><span>${label}</span><strong>—</strong></div>`).join('');
+    $('decision-reason').textContent = analysis?.reason ?? 'Esperando análisis.';
+    $('setup-levels').innerHTML = ['ENTRADA', 'STOP', 'TARGET', 'R:R'].map(label => `<div><span>${label}</span><strong>—</strong></div>`).join('');
   }
 }
 
@@ -172,13 +184,13 @@ function renderStructures() {
     const fvg = frame.fvgs?.at(-1);
     if (fvg) items.push({ label: `FVG ${id}`, detail: fvg.direction, price: `${formatPrice(fvg.bottom)} – ${formatPrice(fvg.top)}` });
     const sweep = frame.sweeps?.at(-1);
-    if (sweep) items.push({ label: `LIQUIDITY SWEEP ${id}`, detail: sweep.direction, price: sweep.level });
-    if (frame.ob) items.push({ label: `ORDER BLOCK ${id}`, detail: frame.ob.direction, price: `${formatPrice(frame.ob.bottom)} – ${formatPrice(frame.ob.top)}` });
+    if (sweep) items.push({ label: `SWEEP ${id}`, detail: sweep.direction, price: sweep.level });
+    if (frame.ob) items.push({ label: `OB ${id}`, detail: frame.ob.direction, price: `${formatPrice(frame.ob.bottom)} – ${formatPrice(frame.ob.top)}` });
   }
   $('structure-list').innerHTML = items.length ? items.slice(0, 10).map(item => {
     const directionClass = item.detail === 'BULLISH' ? 'tone-bull' : item.detail === 'BEARISH' ? 'tone-bear' : '';
     return `<div class="structure-item"><div><strong>${escapeHtml(item.label)}</strong><br><span class="${directionClass}">${escapeHtml(item.detail)}</span></div><small>${escapeHtml(item.price ?? '—')}</small></div>`;
-  }).join('') : '<span class="empty-line">Sin estructuras verificadas todavía.</span>';
+  }).join('') : '<span class="empty-line">Sin estructuras verificadas.</span>';
 }
 
 function recalculate() {
@@ -229,9 +241,7 @@ async function pollQuote() {
   } catch (error) {
     invalidateQuote(error.message);
     log(`Respaldo REST: ${error.message}`, 'error');
-    if (error.status === 404) {
-      setConnectionStatus('fallback', 'BiQuote no tiene una cotización XAUUSD dentro de la ventana permitida.');
-    }
+    if (error.status === 404) setConnectionStatus('fallback', 'BiQuote sin cotización reciente.');
   }
 }
 
@@ -273,8 +283,8 @@ async function refreshHistory(showToast = false) {
   }
   state.historyLoading = false;
   recalculate();
-  if (showToast) toast(ok === 4 ? 'Historial H1/M30/M15/M5 actualizado.' : `Historial parcial: ${ok}/4 temporalidades disponibles.`, ok === 4 ? 'info' : 'error');
-  if (ok === 4) log('Historial H1/M30/M15/M5 sincronizado con BiQuote.');
+  if (showToast) toast(ok === 4 ? 'Historial actualizado.' : `Parcial: ${ok}/4`, ok === 4 ? 'info' : 'error');
+  if (ok === 4) log('Historial H1/M30/M15/M5 sincronizado.');
   return { ok, errors };
 }
 
@@ -287,8 +297,8 @@ function renderJournal() {
   $('wins-count').textContent = `${wins} ganadas`;
   $('losses-count').textContent = `${losses} perdidas`;
   $('journal-list').innerHTML = journal.length ? journal.slice(0, 12).map(item => `
-    <div class="journal-row"><span>${escapeHtml(item.direction)} · ${escapeHtml(item.time ? formatDateTime(item.time) : 'historial anterior')}</span><strong class="${item.outcome === 'win' ? 'tone-bull' : 'tone-bear'}">${item.outcome === 'win' ? 'GANADA' : 'PERDIDA'}</strong></div>
-  `).join('') : '<span class="empty-line">Todavía no hay resultados registrados.</span>';
+    <div class="journal-row"><span>${escapeHtml(item.direction)} · ${escapeHtml(item.time ? formatDateTime(item.time) : 'historial')}</span><strong class="${item.outcome === 'win' ? 'tone-bull' : 'tone-bear'}">${item.outcome === 'win' ? 'GANADA' : 'PERDIDA'}</strong></div>
+  `).join('') : '<span class="empty-line">Todavía no hay resultados.</span>';
 }
 
 function recordOutcome(outcome) {
@@ -297,7 +307,7 @@ function recordOutcome(outcome) {
   state.journal = state.journal.slice(0, 200);
   storageSet(`${CONFIG.storagePrefix}:journal`, state.journal);
   renderJournal();
-  toast(outcome === 'win' ? 'Resultado GANADA guardado localmente.' : 'Resultado PERDIDA guardado localmente.');
+  toast(outcome === 'win' ? 'Guardado: GANADA' : 'Guardado: PERDIDA');
 }
 
 function openSettings() {
@@ -313,100 +323,126 @@ function saveSettings() {
   if (key) localStorage.setItem(`${CONFIG.storagePrefix}:openrouterKey`, key);
   else localStorage.removeItem(`${CONFIG.storagePrefix}:openrouterKey`);
   localStorage.setItem(`${CONFIG.storagePrefix}:aiModel`, model);
-  $('settings-status').textContent = key ? 'Configuración guardada en este navegador.' : 'Modelo guardado. Falta una clave API para activar la IA.';
-  toast(key ? 'Configuración de IA guardada.' : 'Modelo guardado; no hay clave de Groq.');
+  $('settings-status').textContent = 'Guardado.';
+  toast('Configuración guardada.');
   setTimeout(() => $('settings-dialog').close(), 650);
 }
 
 async function runAi() {
   if (!quoteIsFresh()) {
-    toast('La IA está bloqueada: no hay cotización XAUUSD vigente.', 'error');
+    toast('Bloqueado: no hay cotización vigente.', 'error');
     return;
   }
   const apiKey = HARDCODED_API_KEY.trim() || localStorage.getItem(`${CONFIG.storagePrefix}:openrouterKey`) || '';
   const model = localStorage.getItem(`${CONFIG.storagePrefix}:aiModel`) ?? CONFIG.defaultAiModel;
   if (!apiKey) {
     openSettings();
-    toast('Pega tu clave de Groq en Configuración.');
+    toast('Pega tu clave de Groq.');
     return;
   }
   const button = $('ai-analyze');
   button.disabled = true;
   button.textContent = 'Analizando…';
-  $('ai-content').innerHTML = '<div class="ai-placeholder"><span class="ai-spark">✦</span><div><strong>Analizando las estructuras verificadas…</strong><p>La IA no recibirá permiso para inventar niveles ni cambiar el estado del motor.</p></div></div>';
+  $('ai-content').innerHTML = '<div class="ai-placeholder"><span class="ai-spark">✦</span><div><strong>Procesando…</strong><p>Validando estructuras con la IA.</p></div></div>';
   try {
     const result = await requestAiAnalysis({ apiKey, model, quote: state.quote, analysis: state.analysis });
     chart.setHighlights(result.highlightIds);
     const risks = result.risks.length ? `<ul>${result.risks.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
-    const tags = result.highlightIds.length ? result.highlightIds.map(id => `<span class="ai-tag">${escapeHtml(id.split('-').slice(0, 3).join(' '))}</span>`).join('') : '<span class="ai-tag">Sin marcas adicionales</span>';
+    const tags = result.highlightIds.length ? result.highlightIds.map(id => `<span class="ai-tag">${escapeHtml(id.split('-').slice(0, 3).join(' '))}</span>`).join('') : '<span class="ai-tag">Sin marcas</span>';
     $('ai-content').innerHTML = `
       <div class="ai-result"><h3>${escapeHtml(result.headline)} · ${escapeHtml(result.bias)}</h3>
       <p>${escapeHtml(result.summary)}</p>${risks}<div class="ai-tags">${tags}</div></div>`;
-    log(`Análisis de IA completado con ${result.model}.`);
+    log(`IA completada con ${result.model}.`);
   } catch (error) {
-    $('ai-content').innerHTML = `<div class="ai-placeholder"><span class="ai-spark">!</span><div><strong>No se pudo completar el análisis.</strong><p>${escapeHtml(error.message)}</p></div></div>`;
+    $('ai-content').innerHTML = `<div class="ai-placeholder"><span class="ai-spark">!</span><div><strong>Error</strong><p>${escapeHtml(error.message)}</p></div></div>`;
     toast(error.message, 'error');
-    log(`Groq: ${error.message}`, 'error');
+    log(`IA: ${error.message}`, 'error');
   } finally {
-    button.textContent = '✦ Analizar con IA';
+    button.textContent = '✦ Analizar';
     button.disabled = !quoteIsFresh() || Object.values(state.analysis?.frames ?? {}).some(frame => !frame.ready);
   }
 }
 
+function bindMobileNav() {
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const views = document.querySelectorAll('.view');
+  navBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      navBtns.forEach(b => b.classList.remove('active'));
+      views.forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      $(`view-${btn.dataset.view}`).classList.add('active');
+    });
+  });
+}
+
 function bindEvents() {
+  initSettingsButton();
+  bindMobileNav();
+  
   $('settings-open').addEventListener('click', openSettings);
   $('settings-cancel').addEventListener('click', () => $('settings-dialog').close());
   $('settings-save').addEventListener('click', saveSettings);
   $('ai-analyze').addEventListener('click', runAi);
-  $('refresh-button').addEventListener('click', async () => {
-    await Promise.all([pollQuote(), refreshHistory(true)]);
-  });
-  $('notice-dismiss').addEventListener('click', () => $('safety-notice').remove());
-  $('settings-dialog').addEventListener('click', event => {
-    if (event.target === $('settings-dialog')) $('settings-dialog').close();
-  });
+  
   document.querySelectorAll('[data-timeframe]').forEach(button => {
     button.addEventListener('click', () => {
       state.activeTimeframe = button.dataset.timeframe;
-      document.querySelectorAll('[data-timeframe]').forEach(item => item.classList.toggle('active', item === button));
+      document.querySelectorAll('[data-timeframe]').forEach(item => {
+        item.classList.toggle('active', item === button);
+        item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+      });
       chart.setHighlights([]);
       updateChart();
     });
   });
+  
   document.querySelectorAll('[data-outcome]').forEach(button => {
     button.addEventListener('click', () => recordOutcome(button.dataset.outcome));
   });
+  
   $('journal-clear').addEventListener('click', () => {
     if (!state.journal.length) return;
-    if (!confirm('¿Borrar todos los resultados guardados en este navegador?')) return;
+    if (!confirm('¿Borrar todos los resultados?')) return;
     state.journal = [];
     storageSet(`${CONFIG.storagePrefix}:journal`, state.journal);
     renderJournal();
-    toast('Registro local borrado.');
+    toast('Registro borrado.');
+  });
+  
+  $('settings-dialog').addEventListener('click', event => {
+    if (event.target === $('settings-dialog')) $('settings-dialog').close();
   });
 }
 
 async function start() {
+  const storedModel = localStorage.getItem(`${CONFIG.storagePrefix}:aiModel`);
+  if (storedModel && storedModel.includes('openrouter')) {
+    localStorage.setItem(`${CONFIG.storagePrefix}:aiModel`, CONFIG.defaultAiModel);
+  }
+  
   bindEvents();
   renderJournal();
-  setConnectionStatus('fallback', 'Iniciando cliente independiente BiQuote.');
+  setConnectionStatus('fallback', 'Iniciando conexión...');
   await Promise.all([refreshHistory(false), pollQuote()]);
+  
   stream = new BiquoteStream({
     onTick: quote => updateQuote(quote),
     onCandle: candle => updateCandle(candle),
     onStatus: (kind, message) => setConnectionStatus(kind, message),
     onLog: message => log(message, 'error'),
   });
+  
   await stream.start();
   fallbackTimer = setInterval(pollQuote, CONFIG.restFallbackMs);
   historyTimer = setInterval(() => refreshHistory(false), CONFIG.historyRefreshMs);
   freshnessTimer = setInterval(() => {
     if (state.quote && quoteIsFresh()) {
       const age = quoteAgeSeconds(state.quote);
-      if (age > 30) $('quote-stale').textContent = `Cotización de hace ${Math.round(age)} s`;
+      if (age > 30) $('quote-stale').textContent = `Hace ${Math.round(age)} s`;
     } else if (state.quoteValid) {
       state.quoteValid = false;
-      state.quoteError = 'La cotización superó el límite de frescura. Señales bloqueadas.';
+      state.quoteError = 'Cotización vencida. Señales bloqueadas.';
       updateQuoteView();
       recalculate();
       log(state.quoteError, 'error');
@@ -423,6 +459,6 @@ window.addEventListener('beforeunload', () => {
 });
 
 start().catch(error => {
-  setConnectionStatus('error', `Error de inicio: ${error.message}`);
+  setConnectionStatus('error', `Error: ${error.message}`);
   toast(`Error de inicio: ${error.message}`, 'error');
 });
