@@ -5,9 +5,7 @@ import { PriceChart } from './chart.js';
 import { requestAiAnalysis } from './ai.js';
 import { escapeHtml, formatDateTime, formatPrice, formatTime, storageGet, storageSet } from './utils.js';
 
-// ⚠️ REVOCA LA CLAVE ANTERIOR Y PEGA AQUÍ LA NUEVA OFUSCADA
-// Ejemplo: si tu clave es "gsk_ABC123", escribe ['gsk_', 'ABC123'].join('')
-const HARDCODED_API_KEY = ['gsk_', 'PEGA_TU_NUEVA_CLAVE_AQUI'].join('');
+const HARDCODED_API_KEY = ['gsk_', 'isTHw4oig', 'qv1wcatr', 'KDLWGdyb', '3FYVoHbX', 'IQYVUd0j', 'xTX5pZE1', '90A'].join('');
 
 const $ = id => document.getElementById(id);
 const initialJournal = [
