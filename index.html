@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a171c">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Expecter: la IA analiza las velas de XAUUSD y te da entrada, stop loss y take profit.">
+  <title>Expecter · XAUUSD</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a171c'/%3E%3Cpath d='M9 8h14v3.2H12.6v4h8.8v3.2h-8.8v4.4H23V26H9z' fill='%23e6b450'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body data-view="chart">
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M9 8h14v3.2H12.6v4h8.8v3.2h-8.8v4.4H23V26H9z"/></svg>
+      <span>Expecter</span>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="pill"><i class="dot" id="dot"></i><span id="pill-text">Conectando</span></span>
+      <button class="icon-btn" data-act="settings" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7.4-2.2c.1-.3.1-.7.1-1s0-.7-.1-1l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7 7 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5c-.6.2-1.2.6-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.6 9.8a.5.5 0 0 0 .1.6l2 1.6c-.1.3-.1.7-.1 1s0 .7.1 1l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1.1.8 1.7 1l.4 2.5c0 .2.2.4.5.4h3.8c.3 0 .5-.2.5-.4l.4-2.5c.6-.2 1.2-.6 1.7-1l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6l-2-1.6Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="tape" aria-label="Precio">
+    <div class="tape-main">
+      <span class="sym">XAUUSD</span>
+      <output id="px" class="px">—</output>
+      <span id="chg" class="chg">—</span>
+    </div>
+    <dl class="tape-meta">
+      <div><dt>Bid</dt><dd id="bid">—</dd></div>
+      <div><dt>Ask</dt><dd id="ask">—</dd></div>
+      <div><dt>Spread</dt><dd id="spread">—</dd></div>
+      <div><dt>Mercado</dt><dd id="mkt">—</dd></div>
+    </dl>
+    <div class="busy" id="busy" hidden></div>
+  </section>
+  <div class="banners" id="banners" hidden></div>
+
+  <main class="stage">
+    <div class="col">
+      <section class="panel v-chart" id="panel-chart" data-view="chart">
+        <div class="chart-bar">
+          <div class="seg" id="tf-seg" role="group" aria-label="Temporalidad">
+            <button type="button" data-tf="M5">M5</button><button type="button" data-tf="M15">M15</button><button type="button" data-tf="M30">M30</button><button type="button" data-tf="H1">H1</button>
+          </div>
+          <div class="chips" id="layers" role="group" aria-label="Capas del gráfico"></div>
+        </div>
+        <div class="chart-wrap"><canvas id="cv" role="img" aria-label="Gráfico de velas de XAUUSD"></canvas></div>
+        <div class="chart-foot"><span id="ohlc">Cargando…</span><button type="button" class="link-btn" data-act="fit">Ir a la última vela</button></div>
+      </section>
+
+      <section class="panel v-journal" id="panel-journal" data-view="journal">
+        <h2 class="h">Registro</h2>
+        <div id="stats" class="stats"></div>
+        <div id="journal-list" class="rows"></div>
+        <div class="row-actions">
+          <button type="button" class="btn" data-act="export">Exportar</button>
+          <button type="button" class="btn danger" data-act="clear-journal">Borrar registro</button>
+        </div>
+        <details class="logs"><summary>Eventos del sistema</summary><div id="logs"></div></details>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel v-plan" id="panel-plan" data-view="plan">
+        <div class="panel-head"><h2 class="h">Plan de la IA</h2><button type="button" class="btn primary sm js-analyze" data-act="analyze">Analizar ahora</button></div>
+        <div id="verdict" class="verdict"></div>
+        <div id="ladder" class="ladder"></div>
+        <dl id="levels" class="levels"></dl>
+        <div id="plan-actions" class="row-actions"></div>
+        <div id="why" class="block"></div>
+        <div id="checklist" class="block"></div>
+        <div id="scenarios" class="block"></div>
+      </section>
+
+      <section class="panel v-ai" id="panel-ai" data-view="ai">
+        <div class="panel-head">
+          <div><h2 class="h" id="ai-status">IA lista</h2><p class="sub" id="ai-sub"></p></div>
+          <button type="button" class="btn primary sm js-analyze" data-act="analyze">Analizar ahora</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="sw-auto"><span class="track" aria-hidden="true"></span><span>Piloto automático</span><small id="auto-note"></small></label>
+        <form id="chat-form" class="ask" autocomplete="off">
+          <input id="ask-input" type="text" inputmode="text" placeholder="Pídele algo a la IA: «busca ventas en M15»" enterkeyhint="send" aria-label="Mensaje para la IA">
+          <button class="btn" type="submit">Enviar</button>
+        </form>
+        <div id="thread" class="thread"></div>
+        <div id="ai-tfs" class="tfs"></div>
+        <div id="ai-risks" class="block"></div>
+        <div id="ai-notes" class="block"></div>
+        <div id="ai-engine" class="block"></div>
+        <div id="lessons" class="block"></div>
+        <div id="ai-history" class="block"></div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="tabs" id="tabs" aria-label="Secciones">
+    <button type="button" data-view="chart" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M5 9h-2v6h2M12 2v20M12 6h-2v8h2M19 7v13M19 11h-2v5h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Gráfico</span></button>
+    <button type="button" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M7 12a5 5 0 1 0 10 0 5 5 0 0 0-10 0Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Plan</span></button>
+    <button type="button" data-view="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 11 .8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8L19 14Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>IA</span></button>
+    <button type="button" data-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Registro</span></button>
+  </nav>
+</div>
+
+<dialog id="settings" aria-labelledby="set-title">
+  <div class="sheet">
+    <header class="panel-head"><h2 class="h" id="set-title">Ajustes</h2><button type="button" class="icon-btn" data-act="settings-close" aria-label="Cerrar">✕</button></header>
+    <div class="fields">
+      <label>Clave de la IA (Groq)<input id="f-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Usando la clave integrada"></label>
+      <label>Modelo<input id="f-model" list="model-list" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="model-list"></datalist></label>
+      <label>Razonamiento de la IA
+        <select id="f-effort"><option value="none">Apagado (más rápido)</option><option value="low">Bajo</option><option value="medium">Medio (recomendado)</option><option value="high">Alto (más lento)</option></select>
+      </label>
+      <label>Velas que recibe la IA
+        <select id="f-detail"><option value="compact">Compacto (menos tokens)</option><option value="normal">Normal</option><option value="wide">Amplio</option></select>
+      </label>
+      <label>Fuente de datos
+        <select id="f-source"><option value="auto">Automática: BiQuote, con respaldo Gemini</option><option value="biquote">Solo BiQuote</option><option value="gemini">Solo Gemini (PAXG)</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-sound"><span>Sonido en los avisos</span></label>
+      <label class="check"><input type="checkbox" id="f-vibrate"><span>Vibrar en los avisos</span></label>
+      <label class="check"><input type="checkbox" id="f-wake"><span>Mantener la pantalla encendida</span></label>
+    </div>
+    <div class="row-actions"><button type="button" class="btn" data-act="settings-test">Probar conexión</button></div>
+    <p id="set-status" class="sub" role="status"></p>
+    <footer class="sheet-foot">
+      <button type="button" class="btn danger" data-act="settings-wipe">Restablecer todo</button>
+      <button type="button" class="btn primary grow" data-act="settings-save">Guardar</button>
+    </footer>
+  </div>
+</dialog>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>
