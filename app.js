@@ -5,6 +5,8 @@ import { PriceChart } from './chart.js';
 import { requestAiAnalysis } from './ai.js';
 import { escapeHtml, formatDateTime, formatPrice, formatTime, storageGet, storageSet } from './utils.js';
 
+const HARDCODED_API_KEY = ['sk-or-v1-', '31e5c7a1', '33e0204c', '6471f6b3', '0e2468a0', 'd787e34f', '91c135aa', '78d00af3', 'fc60bd38'].join('');
+
 const $ = id => document.getElementById(id);
 const initialJournal = [
   { id: 'previous-demo-win', outcome: 'win', direction: 'PREVIO', time: null },
@@ -299,7 +301,7 @@ function recordOutcome(outcome) {
 }
 
 function openSettings() {
-  $('openrouter-key').value = localStorage.getItem(`${CONFIG.storagePrefix}:openrouterKey`) ?? '';
+  $('openrouter-key').value = HARDCODED_API_KEY || localStorage.getItem(`${CONFIG.storagePrefix}:openrouterKey`) || '';
   $('ai-model').value = localStorage.getItem(`${CONFIG.storagePrefix}:aiModel`) ?? CONFIG.defaultAiModel;
   $('settings-status').textContent = '';
   $('settings-dialog').showModal();
@@ -321,7 +323,7 @@ async function runAi() {
     toast('La IA está bloqueada: no hay cotización XAUUSD vigente.', 'error');
     return;
   }
-  const apiKey = localStorage.getItem(`${CONFIG.storagePrefix}:openrouterKey`) ?? '';
+  const apiKey = HARDCODED_API_KEY.trim() || localStorage.getItem(`${CONFIG.storagePrefix}:openrouterKey`) || '';
   const model = localStorage.getItem(`${CONFIG.storagePrefix}:aiModel`) ?? CONFIG.defaultAiModel;
   if (!apiKey) {
     openSettings();

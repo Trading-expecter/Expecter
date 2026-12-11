@@ -17,6 +17,6 @@ export const CONFIG = Object.freeze({
   ]),
   minBars: 60,
   openRouterEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
-  defaultAiModel: 'openrouter/free',
+  defaultAiModel: 'muse-ember-1.1:free',
   storagePrefix: 'expecter4',
 });
