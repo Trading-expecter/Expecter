@@ -61,11 +61,11 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
   };
 
   const system = [
-    'Eres el analista explicativo de EXPECTER para XAUUSD. Responde en español.',
-    'Usa exclusivamente los datos JSON proporcionados. No inventes precios, velas, noticias, indicadores ni niveles.',
-    'No des órdenes, no recomiendes apalancamiento y no sustituyas el estado del motor determinista.',
-    'Si engine.status es NO_TRADE, tu bias debe ser WAIT aunque tengas una opinión direccional.',
-    'highlightIds solo puede contener elementos exactos de validAnnotationIds. Nunca generes IDs ni niveles propios.',
+    'Eres el Gestor de Riesgo principal de EXPECTER para XAUUSD. Responde en español.',
+    'Tu trabajo es auditar la señal generada por el motor técnico y dar el veredicto final.',
+    'Si engine.status es NO_TRADE, tu veredicto DEBE ser WAIT.',
+    'Si engine.status es SETUP, analiza la calidad del patrón. Si crees que es seguro, emite APPROVE. Si el contexto parece falso o muy riesgoso, emite REJECT.',
+    'Usa exclusivamente los datos JSON proporcionados. No inventes precios ni niveles.',
     'Devuelve SOLO un objeto JSON válido.'
   ].join(' ');
 
@@ -77,25 +77,26 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
     },
     body: JSON.stringify({
       model: String(model || CONFIG.defaultAiModel).trim(),
-      temperature: 1.0, // Recomendado para Qwen en modo razonamiento
+      temperature: 0.1,
       top_p: 0.95,
-      max_tokens: 2048, // Suficiente para el JSON
-      reasoning_effort: 'none', // Forzamos modo instruct para respuestas directas y JSON rápido
+      max_tokens: 2048,
+      reasoning_effort: 'none',
       response_format: {
         type: 'json_schema',
         json_schema: {
-          name: 'analisis_expecter',
-          strict: true, // <-- CLAVE: Fuerza el JSON perfecto
+          name: 'auditoria_expecter',
+          strict: true,
           schema: {
             type: 'object',
             properties: {
-              headline: { type: 'string', description: 'Título corto de máximo 80 caracteres' },
-              bias: { type: 'string', enum: ['WAIT', 'LONG', 'SHORT'] },
-              summary: { type: 'string', description: 'Resumen de máximo 500 caracteres' },
-              risks: { type: 'array', items: { type: 'string' }, description: 'Hasta 3 riesgos' },
+              verdict: { type: 'string', enum: ['APPROVE', 'REJECT', 'WAIT'], description: 'APPROVE para operar, REJECT para vetar, WAIT si no hay setup' },
+              headline: { type: 'string', description: 'Título corto máx 80 caracteres' },
+              bias: { type: 'string', enum: ['LONG', 'SHORT', 'WAIT'] },
+              summary: { type: 'string', description: 'Explicación de tu decisión, máx 500 caracteres' },
+              risks: { type: 'array', items: { type: 'string' }, description: 'Razones por las que rechazas o precauciones' },
               highlightIds: { type: 'array', items: { type: 'string' }, description: 'IDs de validAnnotationIds' }
             },
-            required: ['headline', 'bias', 'summary', 'risks', 'highlightIds'],
+            required: ['verdict', 'headline', 'bias', 'summary', 'risks', 'highlightIds'],
             additionalProperties: false
           }
         }
@@ -118,18 +119,21 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
   if (message?.refusal) throw new Error(`El modelo rechazó el análisis: ${String(message.refusal).slice(0, 180)}`);
   const parsed = parseJsonContent(message?.content);
   
-  const allowedBias = new Set(['WAIT', 'LONG', 'SHORT']);
-  let bias = String(parsed.bias ?? 'WAIT').toUpperCase();
-  if (!allowedBias.has(bias)) bias = 'WAIT';
-  if (analysis.status !== 'SETUP') bias = 'WAIT';
+  const allowedVerdicts = new Set(['APPROVE', 'REJECT', 'WAIT']);
+  let verdict = String(parsed.verdict ?? 'WAIT').toUpperCase();
+  if (!allowedVerdicts.has(verdict)) verdict = 'WAIT';
+  
+  if (analysis.status !== 'SETUP') verdict = 'WAIT';
+
   const highlightIds = Array.isArray(parsed.highlightIds)
     ? parsed.highlightIds.filter(id => typeof id === 'string' && validIds.has(id)).slice(0, 8)
     : [];
 
   return {
-    headline: cleanText(parsed.headline, 80) || 'Lectura técnica completada',
-    bias,
-    summary: cleanText(parsed.summary, 500) || 'La IA no proporcionó un resumen.',
+    verdict,
+    headline: cleanText(parsed.headline, 80) || 'Auditoría completada',
+    bias: verdict === 'WAIT' ? 'WAIT' : String(parsed.bias ?? 'WAIT').toUpperCase(),
+    summary: cleanText(parsed.summary, 500) || 'Sin resumen.',
     risks: Array.isArray(parsed.risks) ? parsed.risks.map(item => cleanText(item, 140)).filter(Boolean).slice(0, 3) : [],
     highlightIds,
     model: String(model || CONFIG.defaultAiModel).trim(),

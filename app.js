@@ -24,6 +24,7 @@ const state = {
   historyLoading: false,
   journal: storageGet(`${CONFIG.storagePrefix}:journal`, initialJournal),
   logs: [],
+  aiVerdict: null
 };
 
 const chart = new PriceChart($('price-chart'));
@@ -147,9 +148,15 @@ function renderDecision() {
   const indicator = $('decision-indicator');
   $('ai-analyze').disabled = !valid || !analysis?.frames || Object.values(analysis.frames).some(frame => !frame.ready);
 
+  let aiBadge = '';
+  if (state.aiVerdict) {
+    const color = state.aiVerdict === 'APPROVE' ? 'tone-bull' : state.aiVerdict === 'REJECT' ? 'tone-bear' : 'tone-neutral';
+    aiBadge = `<div style="margin-top:8px; font-size:11px; font-weight:700;" class="${color}">IA: ${state.aiVerdict}</div>`;
+  }
+
   if (!valid) {
     root.className = 'decision-state';
-    root.innerHTML = '<span class="state-icon">!</span><strong>SIN DATOS</strong><small>Se bloquean las señales hasta recibir XAUUSD vigente.</small>';
+    root.innerHTML = `<span class="state-icon">!</span><strong>SIN DATOS</strong><small>Se bloquean las señales hasta recibir XAUUSD vigente.</small>${aiBadge}`;
     indicator.className = 'decision-indicator no';
     $('decision-reason').textContent = state.quoteError || 'La cotización no supera la validación de frescura.';
     $('setup-levels').innerHTML = ['ENTRADA', 'STOP', 'TARGET', 'R:R'].map(label => `<div><span>${label}</span><strong>—</strong></div>`).join('');
@@ -158,16 +165,22 @@ function renderDecision() {
 
   if (setup) {
     const long = setup.direction === 'BULLISH';
+    const isRejected = state.aiVerdict === 'REJECT';
+    
     root.className = `decision-state ${long ? 'trade-long' : 'trade-short'}`;
-    root.innerHTML = `<span class="state-icon">${long ? '↗' : '↘'}</span><strong class="${long ? 'tone-bull' : 'tone-bear'}">${long ? 'LONG' : 'SHORT'}</strong><small>Confluencias confirmadas.</small>`;
-    indicator.className = 'decision-indicator ok';
+    if (isRejected) root.style.opacity = '0.5';
+    else root.style.opacity = '1';
+    
+    root.innerHTML = `<span class="state-icon">${long ? '↗' : '↘'}</span><strong class="${long ? 'tone-bull' : 'tone-bear'}">${long ? 'LONG' : 'SHORT'}</strong><small>${isRejected ? 'Vetado por la IA' : 'Confluencias confirmadas.'}</small>${aiBadge}`;
+    indicator.className = isRejected ? 'decision-indicator no' : 'decision-indicator ok';
     $('decision-reason').textContent = analysis.reason;
     $('setup-levels').innerHTML = [
       ['ENTRADA', setup.entry], ['STOP', setup.stop], ['TARGET', setup.target], ['R:R', `${setup.rr.toFixed(2)}:1`],
     ].map(([label, value]) => `<div><span>${label}</span><strong>${typeof value === 'number' ? formatPrice(value) : value}</strong></div>`).join('');
   } else {
     root.className = 'decision-state';
-    root.innerHTML = '<span class="state-icon">Ⅱ</span><strong>NO TRADE</strong><small>El sistema espera confluencias.</small>';
+    root.style.opacity = '1';
+    root.innerHTML = `<span class="state-icon">Ⅱ</span><strong>NO TRADE</strong><small>El sistema espera confluencias.</small>${aiBadge}`;
     indicator.className = 'decision-indicator no';
     $('decision-reason').textContent = analysis?.reason ?? 'Esperando análisis.';
     $('setup-levels').innerHTML = ['ENTRADA', 'STOP', 'TARGET', 'R:R'].map(label => `<div><span>${label}</span><strong>—</strong></div>`).join('');
@@ -340,19 +353,34 @@ async function runAi() {
     toast('Pega tu clave de Groq.');
     return;
   }
+  
   const button = $('ai-analyze');
   button.disabled = true;
-  button.textContent = 'Analizando…';
-  $('ai-content').innerHTML = '<div class="ai-placeholder"><span class="ai-spark">✦</span><div><strong>Procesando…</strong><p>Validando estructuras con la IA.</p></div></div>';
+  button.textContent = 'Auditando…';
+  $('ai-content').innerHTML = '<div class="ai-placeholder"><span class="ai-spark">✦</span><div><strong>Auditando setup…</strong><p>La IA está evaluando el contexto y el riesgo de la señal.</p></div></div>';
+  
   try {
     const result = await requestAiAnalysis({ apiKey, model, quote: state.quote, analysis: state.analysis });
+    
+    state.aiVerdict = result.verdict;
     chart.setHighlights(result.highlightIds);
+    
     const risks = result.risks.length ? `<ul>${result.risks.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
     const tags = result.highlightIds.length ? result.highlightIds.map(id => `<span class="ai-tag">${escapeHtml(id.split('-').slice(0, 3).join(' '))}</span>`).join('') : '<span class="ai-tag">Sin marcas</span>';
+    const verdictColor = result.verdict === 'APPROVE' ? 'tone-bull' : result.verdict === 'REJECT' ? 'tone-bear' : 'tone-neutral';
+    
     $('ai-content').innerHTML = `
-      <div class="ai-result"><h3>${escapeHtml(result.headline)} · ${escapeHtml(result.bias)}</h3>
-      <p>${escapeHtml(result.summary)}</p>${risks}<div class="ai-tags">${tags}</div></div>`;
-    log(`IA completada con ${result.model}.`);
+      <div class="ai-result">
+        <h3 class="${verdictColor}">VEREDICTO: ${escapeHtml(result.verdict)}</h3>
+        <h4>${escapeHtml(result.headline)} · ${escapeHtml(result.bias)}</h4>
+        <p>${escapeHtml(result.summary)}</p>
+        ${risks}
+        <div class="ai-tags">${tags}</div>
+      </div>`;
+      
+    renderDecision();
+    log(`Auditoría IA completada: ${result.verdict}`);
+    
   } catch (error) {
     $('ai-content').innerHTML = `<div class="ai-placeholder"><span class="ai-spark">!</span><div><strong>Error</strong><p>${escapeHtml(error.message)}</p></div></div>`;
     toast(error.message, 'error');
