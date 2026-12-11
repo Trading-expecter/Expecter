@@ -17,6 +17,6 @@ export const CONFIG = Object.freeze({
   ]),
   minBars: 60,
   aiEndpoint: 'https://api.groq.com/openai/v1/chat/completions',
-  defaultAiModel: 'openai/gpt-oss-120b',
+  defaultAiModel: 'qwen/qwen3.8-27b', // <-- Modelo actualizado
   storagePrefix: 'expecter4',
 });

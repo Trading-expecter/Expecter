@@ -8,7 +8,7 @@ function parseJsonContent(content) {
   try {
     const parsed = JSON.parse(unfenced);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-  } catch { /* fallback abajo */ }
+  } catch { }
 
   const first = unfenced.indexOf('{');
   if (first >= 0) {
@@ -66,7 +66,7 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
     'No des órdenes, no recomiendes apalancamiento y no sustituyas el estado del motor determinista.',
     'Si engine.status es NO_TRADE, tu bias debe ser WAIT aunque tengas una opinión direccional.',
     'highlightIds solo puede contener elementos exactos de validAnnotationIds. Nunca generes IDs ni niveles propios.',
-    'Devuelve SOLO un objeto JSON válido con: headline (máx 80 caracteres), bias (WAIT/LONG/SHORT), summary (máx 500 caracteres), risks (array hasta 3 frases), highlightIds (array).',
+    'Devuelve SOLO un objeto JSON válido.'
   ].join(' ');
 
   const response = await fetch(CONFIG.aiEndpoint, {
@@ -77,9 +77,29 @@ export async function requestAiAnalysis({ apiKey, model, quote, analysis }) {
     },
     body: JSON.stringify({
       model: String(model || CONFIG.defaultAiModel).trim(),
-      temperature: 0.2,
-      max_tokens: 650,
-      response_format: { type: 'json_object' },
+      temperature: 1.0, // Recomendado para Qwen en modo razonamiento
+      top_p: 0.95,
+      max_tokens: 2048, // Suficiente para el JSON
+      reasoning_effort: 'none', // Forzamos modo instruct para respuestas directas y JSON rápido
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: 'analisis_expecter',
+          strict: true, // <-- CLAVE: Fuerza el JSON perfecto
+          schema: {
+            type: 'object',
+            properties: {
+              headline: { type: 'string', description: 'Título corto de máximo 80 caracteres' },
+              bias: { type: 'string', enum: ['WAIT', 'LONG', 'SHORT'] },
+              summary: { type: 'string', description: 'Resumen de máximo 500 caracteres' },
+              risks: { type: 'array', items: { type: 'string' }, description: 'Hasta 3 riesgos' },
+              highlightIds: { type: 'array', items: { type: 'string' }, description: 'IDs de validAnnotationIds' }
+            },
+            required: ['headline', 'bias', 'summary', 'risks', 'highlightIds'],
+            additionalProperties: false
+          }
+        }
+      },
       messages: [
         { role: 'system', content: system },
         { role: 'user', content: JSON.stringify(context) },
