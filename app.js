@@ -5,7 +5,9 @@ import { PriceChart } from './chart.js';
 import { requestAiAnalysis } from './ai.js';
 import { escapeHtml, formatDateTime, formatPrice, formatTime, storageGet, storageSet } from './utils.js';
 
-const HARDCODED_API_KEY = ['sk-or-v1-', '31e5c7a1', '33e0204c', '6471f6b3', '0e2468a0', 'd787e34f', '91c135aa', '78d00af3', 'fc60bd38'].join('');
+// ⚠️ REVOCA LA CLAVE ANTERIOR Y PEGA AQUÍ LA NUEVA OFUSCADA
+// Ejemplo: si tu clave es "gsk_ABC123", escribe ['gsk_', 'ABC123'].join('')
+const HARDCODED_API_KEY = ['gsk_', 'PEGA_TU_NUEVA_CLAVE_AQUI'].join('');
 
 const $ = id => document.getElementById(id);
 const initialJournal = [
@@ -314,7 +316,7 @@ function saveSettings() {
   else localStorage.removeItem(`${CONFIG.storagePrefix}:openrouterKey`);
   localStorage.setItem(`${CONFIG.storagePrefix}:aiModel`, model);
   $('settings-status').textContent = key ? 'Configuración guardada en este navegador.' : 'Modelo guardado. Falta una clave API para activar la IA.';
-  toast(key ? 'Configuración de IA guardada.' : 'Modelo guardado; no hay clave de OpenRouter.');
+  toast(key ? 'Configuración de IA guardada.' : 'Modelo guardado; no hay clave de Groq.');
   setTimeout(() => $('settings-dialog').close(), 650);
 }
 
@@ -327,7 +329,7 @@ async function runAi() {
   const model = localStorage.getItem(`${CONFIG.storagePrefix}:aiModel`) ?? CONFIG.defaultAiModel;
   if (!apiKey) {
     openSettings();
-    toast('Pega tu clave de OpenRouter en Configuración.');
+    toast('Pega tu clave de Groq en Configuración.');
     return;
   }
   const button = $('ai-analyze');
@@ -346,7 +348,7 @@ async function runAi() {
   } catch (error) {
     $('ai-content').innerHTML = `<div class="ai-placeholder"><span class="ai-spark">!</span><div><strong>No se pudo completar el análisis.</strong><p>${escapeHtml(error.message)}</p></div></div>`;
     toast(error.message, 'error');
-    log(`OpenRouter: ${error.message}`, 'error');
+    log(`Groq: ${error.message}`, 'error');
   } finally {
     button.textContent = '✦ Analizar con IA';
     button.disabled = !quoteIsFresh() || Object.values(state.analysis?.frames ?? {}).some(frame => !frame.ready);

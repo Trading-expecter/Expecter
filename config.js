@@ -16,7 +16,7 @@ export const CONFIG = Object.freeze({
     { id: 'M5', interval: '5m', ms: 5 * 60 * 1000, limit: 288 },
   ]),
   minBars: 60,
-  openRouterEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
-  defaultAiModel: 'muse-ember-1.1:free',
+  aiEndpoint: 'https://api.groq.com/openai/v1/chat/completions',
+  defaultAiModel: 'openai/gpt-oss-120b',
   storagePrefix: 'expecter4',
 });
