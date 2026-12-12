@@ -333,7 +333,7 @@ function renderTape() {
   $('bid').textContent = q ? fmt(q.bid) : '—'; $('ask').textContent = q ? fmt(q.ask) : '—';
   $('spread').textContent = q ? (q.synthetic ? 'n/d' : fmt(q.spread)) : '—';
   $('mkt').textContent = !q ? 'Sin datos' : q.marketState === 'closed' ? 'Cerrado' : fresh ? 'Abierto' : `Hace ${Math.round(quoteAge(q))} s`;
-  renderPill(); updateTitle();
+  renderPill(); renderBanners(); updateTitle();
 }
 
 function updateTitle() {
@@ -346,8 +346,9 @@ function renderBanners() {
   if (S.quote?.synthetic) items.push({ tone: 'info', text: 'Datos de respaldo: PAXG de Gemini. Los niveles pueden diferir del XAUUSD de tu broker.' });
   if (S.quote?.marketState === 'closed') items.push({ tone: 'warn', text: 'Mercado cerrado: la IA puede analizar, pero no abrirá planes.' });
   if (S.banner) items.push({ tone: S.banner.tone === 'info' ? 'ai' : S.banner.tone, text: S.banner.text });
-  $('banners').hidden = !items.length;
-  $('banners').innerHTML = items.map(i => `<div class="banner ${i.tone}">${esc(i.text)}</div>`).join('');
+  const html = items.map(i => `<div class="banner ${i.tone}">${esc(i.text)}</div>`).join('');
+  if ($('banners').dataset.sig === html) return;
+  $('banners').dataset.sig = html; $('banners').hidden = !items.length; $('banners').innerHTML = html;
 }
 
 function renderBusy() { $('busy').hidden = !S.busy; }

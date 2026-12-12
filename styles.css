@@ -24,7 +24,7 @@ button { background: none; border: 0; cursor: pointer; }
 h2, p { font-weight: 500; }
 
 /* ── estructura móvil ── */
-.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .top { display: flex; align-items: center; justify-content: space-between; padding: calc(6px + env(safe-area-inset-top)) 14px 2px; }
 .brand { display: flex; align-items: center; gap: 9px; font: 700 21px/1 var(--num); letter-spacing: .02em; }
 .mark { width: 26px; height: 26px; } .mark rect { fill: var(--panel); stroke: var(--line); } .mark path { fill: var(--ai); }
