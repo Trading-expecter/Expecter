@@ -1,6 +1,6 @@
 // app.js — orquestador. La IA decide; el motor obedece; la página se adapta a lo que la IA pida.
 import { CONFIG } from './config.js';
-import { esc, fmt, sgn, clock, stamp, ago, store, uid } from './util.js';
+import { esc, fmt, sgn, clock, stamp, ago, store, uid, clamp } from './util.js';
 import { DEFAULT_PARAMS, mergeParams, analyzeAll, engineOverlays, validatePlan, createPlan, stepPlan, scanBars, manualClose, adjustPlan, planPnL, journalStats } from './engine.js';
 import { analyze, review, listModels, resetLadder } from './ai.js';
 import { Market, quoteAge, quoteFresh } from './market.js';
@@ -12,6 +12,7 @@ const save = (k, v) => store.set(K(k), v);
 const WORD = { LONG: 'Compra', SHORT: 'Venta', WAIT: 'Esperar' };
 const RESULT = { TP: 'Take profit', SL: 'Stop loss', BE: 'Break-even', MANUAL: 'Cierre manual', EXPIRED: 'Expirada', CANCELLED: 'Cancelada', INVALIDATED: 'Invalidada' };
 const BIAS = { BULL: 'Alcista', BEAR: 'Bajista', RANGE: 'Rango' };
+const EFFORT = { none: 'apagado', low: 'bajo', medium: 'medio', high: 'alto' };
 const LAYERS = { ema: 'EMA', fvg: 'FVG', ob: 'OB', levels: 'Niveles', sessions: 'Sesiones', ai: 'IA' };
 const dirClass = d => (d === 'LONG' ? 'long' : d === 'SHORT' ? 'short' : 'wait');
 const toneOf = d => (d === 'LONG' ? 'bull' : d === 'SHORT' ? 'bear' : 'ai');
@@ -21,13 +22,13 @@ const S = {
   quote: null, prevMid: null, an: null, ready: false, market: null, histBusy: false,
   frames: Object.fromEntries(CONFIG.frames.map(f => [f.id, { bars: [], open: null }])),
   params: mergeParams(DEFAULT_PARAMS, store.get(K('params'), {})),
-  settings: { key: '', model: CONFIG.ai.model, effort: 'medium', auto: true, source: 'auto', sound: true, vibrate: true, wake: false, ...store.get(K('settings'), {}) },
+  settings: { key: '', model: CONFIG.ai.model, effort: 'medium', tpm: CONFIG.ai.tpm, auto: true, source: 'auto', sound: true, vibrate: true, wake: false, ...store.get(K('settings'), {}) },
   plan: store.get(K('plan'), null), journal: store.get(K('journal'), []), lessons: store.get(K('lessons'), []),
   recent: store.get(K('recent'), []), thread: store.get(K('thread'), []), decision: store.get(K('decision'), null),
   drawings: store.get(K('drawings'), []), alerts: store.get(K('alerts'), []), notes: store.get(K('notes'), ''), banner: store.get(K('banner'), null),
   layers: { ema: true, fvg: true, ob: false, levels: false, sessions: false, ai: true, ...store.get(K('layers'), {}) },
   accent: store.get(K('accent'), ''), tf: 'M5',
-  busy: false, busyAt: 0, lastCall: 0, nextAt: 0, lastError: '', status: 'connecting', source: 'biquote', logs: [], hover: null, wake: null, savedAt: 0,
+  busy: false, busyAt: 0, aiNote: '', lastCall: 0, nextAt: 0, lastError: '', status: 'connecting', source: 'biquote', logs: [], hover: null, wake: null, savedAt: 0,
 };
 if (!S.settings.model) S.settings.model = CONFIG.ai.model;
 const getKey = () => String(S.settings.key || '').trim() || CONFIG.ai.key;
@@ -203,6 +204,17 @@ function buildCtx(userMessage = '') {
   };
 }
 
+/** Texto de la línea de estado mientras la IA trabaja (o espera cupo de Groq). */
+function busyText(now) { return S.aiNote || `Han pasado ${Math.round((now - S.busyAt) / 1000)} s`; }
+function setAiNote(msg) { S.aiNote = msg || ''; if (S.busy) $('ai-sub').textContent = busyText(Date.now()); }
+/** Deja constancia de lo que se envió y guarda el límite real si Groq lo reveló. */
+function noteFit(meta) {
+  const f = meta?.fit;
+  if (!f) return;
+  if (f.learned && f.learned !== S.settings.tpm) { S.settings.tpm = f.learned; save('settings', S.settings); log(`Límite de tokens por minuto detectado en Groq: ${f.learned}.`); }
+  log(`Consulta a la IA: ${f.rows} velas, razonamiento ${EFFORT[f.effort] ?? f.effort}, ${meta.usage?.total_tokens ?? '?'} tokens (límite ${f.limit} por minuto).`);
+}
+
 async function runAnalysis({ reason = 'manual', message = '', note = '' } = {}) {
   if (S.busy) { toast('La IA ya está analizando…'); return; }
   if (!getKey()) { toast('Falta la clave de la IA.', 'error'); openSettings(); return; }
@@ -212,12 +224,13 @@ async function runAnalysis({ reason = 'manual', message = '', note = '' } = {}) 
   let retry = '';
   try {
     recompute();
-    const { decision, meta } = await analyze({ key: getKey(), endpoint: CONFIG.ai.endpoint, model: S.settings.model || CONFIG.ai.model, effort: S.settings.effort, ctx: buildCtx(message), note });
+    const { decision, meta } = await analyze({ key: getKey(), endpoint: CONFIG.ai.endpoint, model: S.settings.model || CONFIG.ai.model, effort: S.settings.effort, tpm: S.settings.tpm, ctx: buildCtx(message), note, onStatus: setAiNote });
+    noteFit(meta);
     retry = applyDecision(decision, meta, reason !== 'retry') || '';
   } catch (e) {
     S.lastError = e.message; log(`IA: ${e.message}`, 'error'); toast(e.message, 'error');
     S.nextAt = Date.now() + (e.status === 429 || e.retryAfter ? Math.max(60, (e.retryAfter || 0) + 5) * 1000 : 120000);
-  } finally { S.busy = false; renderBusy(); }
+  } finally { S.busy = false; S.aiNote = ''; renderBusy(); }
   renderAll();
   if (retry) await runAnalysis({ reason: 'retry', message, note: retry });
 }
@@ -292,7 +305,7 @@ function addLesson(text, tag) {
 async function doReview(p) {
   if (!getKey()) return;
   try {
-    const r = await review({ key: getKey(), endpoint: CONFIG.ai.endpoint, model: S.settings.model || CONFIG.ai.model, plan: p, bars: S.frames.M5.bars });
+    const r = await review({ key: getKey(), endpoint: CONFIG.ai.endpoint, model: S.settings.model || CONFIG.ai.model, plan: p, bars: S.frames.M5.bars, tpm: S.settings.tpm });
     const j = S.journal.find(x => x.id === p.id);
     if (j) { j.grade = r.grade; j.verdict = r.verdict; save('journal', S.journal); }
     if (r.lesson) addLesson(r.lesson, p.result === 'TP' ? 'win' : 'loss');
@@ -440,7 +453,7 @@ const renderPlanLive = () => { if (S.plan && S.plan.status !== 'CLOSED') renderP
 function renderAI() {
   const d = S.decision, m = d?.meta, now = Date.now();
   $('ai-status').textContent = S.busy ? 'Analizando…' : S.lastError ? 'No se pudo analizar' : d ? `Analizado ${ago(d.t)}` : 'La IA está lista';
-  $('ai-sub').textContent = S.busy ? `Han pasado ${Math.round((now - S.busyAt) / 1000)} s` : m ? `${String(m.model).split('/').pop()}, ${(m.ms / 1000).toFixed(1)} s${m.usage?.total_tokens ? `, ${m.usage.total_tokens} tokens` : ''}` : '';
+  $('ai-sub').textContent = S.busy ? busyText(now) : m ? `${String(m.model).split('/').pop()}, ${(m.ms / 1000).toFixed(1)} s${m.usage?.total_tokens ? `, ${m.usage.total_tokens} tokens` : ''}${m.fit ? `, ${m.fit.rows} velas${m.fit.effort !== S.settings.effort ? `, razonamiento ${EFFORT[m.fit.effort] ?? m.fit.effort}` : ''}` : ''}` : '';
   document.querySelectorAll('.js-analyze').forEach(b => { b.disabled = S.busy; b.textContent = S.busy ? 'Analizando…' : 'Analizar ahora'; });
   $('sw-auto').checked = S.settings.auto;
   $('auto-note').textContent = !S.settings.auto ? 'Apagado: la IA solo analiza cuando se lo pides.' : S.busy ? '' : `Próxima revisión ${S.nextAt > now + 60000 ? `en ${Math.round((S.nextAt - now) / 60000)} min` : 'en breve'}, si hay datos vigentes.`;
@@ -494,13 +507,13 @@ async function applyWake() {
 
 function openSettings() {
   const s = S.settings;
-  $('f-key').value = s.key || ''; $('f-model').value = s.model; $('f-effort').value = s.effort; $('f-detail').value = S.params.detail; $('f-source').value = s.source;
+  $('f-key').value = s.key || ''; $('f-model').value = s.model; $('f-tpm').value = s.tpm ?? CONFIG.ai.tpm; $('f-effort').value = s.effort; $('f-detail').value = S.params.detail; $('f-source').value = s.source;
   $('f-sound').checked = s.sound; $('f-vibrate').checked = s.vibrate; $('f-wake').checked = s.wake; $('set-status').textContent = '';
   if (!$('settings').open) $('settings').showModal();
 }
 function saveSettings() {
   const prev = S.settings;
-  S.settings = { ...prev, key: $('f-key').value.trim(), model: $('f-model').value.trim() || CONFIG.ai.model, effort: $('f-effort').value, source: $('f-source').value, sound: $('f-sound').checked, vibrate: $('f-vibrate').checked, wake: $('f-wake').checked };
+  S.settings = { ...prev, key: $('f-key').value.trim(), model: $('f-model').value.trim() || CONFIG.ai.model, tpm: Math.round(clamp(Number($('f-tpm').value) || CONFIG.ai.tpm, 2000, 2000000)), effort: $('f-effort').value, source: $('f-source').value, sound: $('f-sound').checked, vibrate: $('f-vibrate').checked, wake: $('f-wake').checked };
   S.params = mergeParams(S.params, { detail: $('f-detail').value });
   save('settings', S.settings); save('params', S.params); resetLadder();
   $('settings').close(); applyWake(); recompute(); renderAI(); toast('Ajustes guardados.');
@@ -577,7 +590,7 @@ function tick1s() {
   const now = Date.now(), p = S.plan;
   if (S.quote) renderTape();
   if (p?.status === 'PENDING' && now >= p.expiresAt && S.quote) { const r = stepPlan(p, S.quote, now); commitPlan(r.plan, r.events); }
-  if (S.busy) $('ai-sub').textContent = `Han pasado ${Math.round((now - S.busyAt) / 1000)} s`;
+  if (S.busy) $('ai-sub').textContent = busyText(now);
   if (now - S.savedAt > 15000) { save('plan', S.plan); S.savedAt = now; }
   autoTick(now);
 }

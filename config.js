@@ -6,7 +6,7 @@ const KEY = ['gsk_', 'isTHw4oig', 'qv1wcatr', 'KDLWGdyb', '3FYVoHbX', 'IQYVUd0j'
 
 export const CONFIG = Object.freeze({
   name: 'EXPECTER',
-  version: '5.0.0',
+  version: '5.1.0',
   symbol: 'XAUUSD',
   biquote: { base: 'https://biquote.io', hub: 'https://biquote.io/hubs/tick' },
   gemini: { base: 'https://api.gemini.com', symbol: 'paxgusd' },
@@ -15,6 +15,9 @@ export const CONFIG = Object.freeze({
     models: 'https://api.groq.com/openai/v1/models',
     model: 'qwen/qwen3.8-27b',
     key: KEY,
+    // Tokens por minuto (entrada + salida) de tu plan de Groq. Plan gratuito: 8000 por modelo.
+    // La app ajusta sola cuántas velas envía para no pasarse; se cambia en Ajustes si subes de plan.
+    tpm: 8000,
   },
   quoteMaxAgeSec: 150,
   pollMs: 5000,

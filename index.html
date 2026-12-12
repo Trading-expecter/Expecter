@@ -119,6 +119,10 @@
     <div class="fields">
       <label>Clave de la IA (Groq)<input id="f-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Usando la clave integrada"></label>
       <label>Modelo<input id="f-model" list="model-list" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="model-list"></datalist></label>
+      <label>Tokens por minuto de tu plan (Groq)
+        <input id="f-tpm" type="number" inputmode="numeric" min="2000" max="2000000" step="1000">
+        <small>Plan gratuito: 8000. La app ajusta sola cuántas velas envía para no pasarse; si subes de plan, pon aquí el nuevo límite.</small>
+      </label>
       <label>Razonamiento de la IA
         <select id="f-effort"><option value="none">Apagado (más rápido)</option><option value="low">Bajo</option><option value="medium">Medio (recomendado)</option><option value="high">Alto (más lento)</option></select>
       </label>

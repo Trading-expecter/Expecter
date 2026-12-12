@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import * as A from './ai.js';
 import * as M from './market.js';
+import * as B from './budget.js';
 
 /* ───────── utilidades de prueba ───────── */
 const mk = (closes, t0 = Date.UTC(2026, 11, 10), ms = 300000) => closes.map((c, i) => {
@@ -178,29 +179,30 @@ const baseCtx = () => {
 
 test('el prompt lleva velas reales de las 4 temporalidades, memoria y el mensaje del usuario', () => {
   const p = A.buildPrompt(baseCtx());
-  for (const s of ['# MERCADO', '## H1', '## M30', '## M15', '## M5', 'Indicadores M5', '# PLAN ACTUAL', '# TUS LECCIONES', 'busca ventas', 'No perseguir']) assert.ok(p.includes(s), s);
-  assert.ok(p.includes('*'), 'marca la vela en formación');
-  const rows = p.split('\n').filter(l => /^\d\d:\d\d\*? [\d.]+ [\d.]+ [\d.]+ [\d.]+$/.test(l)).length;
-  assert.ok(rows >= 180, `filas de velas: ${rows}`);
-  assert.ok(A.buildPrompt(baseCtx(), { detail: 'compact' }).length < p.length);
-  console.log(`   prompt normal: ${p.length} caracteres (~${Math.round(p.length / 3.4)} tokens), ${rows} velas`);
+  for (const s of ['# MERCADO', '## H1', '## M30', '## M15', '## M5', 'Ind M5:', '# PLAN ACTUAL', '# TUS LECCIONES', 'busca ventas', 'No perseguir']) assert.ok(p.includes(s), s);
+  assert.ok(p.includes('@14:30*'), 'marca la vela en formación');
+  const rows = p.split('\n').filter(l => /^[\d.]+ [\d.]+ [\d.]+ [\d.]+$/.test(l)).length;
+  assert.ok(rows >= 200, `filas de velas: ${rows}`);
+  assert.ok(A.buildPrompt(baseCtx(), { counts: A.scaleCounts(E.DETAIL.normal, 0.3), lean: 2 }).length < p.length / 2, 'con poco cupo el prompt se encoge');
+  console.log(`   prompt completo: ${p.length} caracteres (~${B.estimateTokens(p)} tokens), ${rows} velas`);
 });
 
 const goodDecision = { decision: 'LONG', confidence: 71, headline: 'Compra en retroceso', thesis: 'Estructura alcista.', reply: '', manage: 'NEW', plan: { orderType: 'LIMIT', entry: 3645, stopLoss: 3640, takeProfit: 3658, breakEvenAt: 0, expiresMin: 60, invalidation: 'Cierre M15 bajo 3640' }, timeframes: [], checklist: [], scenarios: [], risks: [], chart: [], ui: { view: '', timeframe: '', layers: {}, banner: { text: '', tone: 'info' }, accent: '', notes: '' }, engine: {}, alerts: [], nextReviewSec: 240, lesson: '' };
 const ok = body => reply(200, { choices: [{ message: { content: JSON.stringify(body) }, finish_reason: 'stop' }], usage: { total_tokens: 1234 } });
-const call = () => A.analyze({ key: 'k', endpoint: 'https://x/chat', model: 'm', effort: 'medium', ctx: baseCtx() });
+const call = (extra = {}) => A.analyze({ key: 'k', endpoint: 'https://x/chat', model: 'm', effort: 'medium', ctx: baseCtx(), ...extra });
 
-test('analyze: sube la escalera de compatibilidad cuando el modelo rechaza el esquema estricto', async () => {
+test('analyze: con cupo de sobra empieza por el esquema estricto y sube la escalera si el modelo lo rechaza', async () => {
   A.resetLadder(); const bodies = [];
-  const out = await withFetch(call, async (_u, o) => { const b = JSON.parse(o.body); bodies.push(b); return bodies.length === 1 ? reply(400, { error: { message: 'response_format json_schema is not supported' } }) : ok(goodDecision); });
+  const out = await withFetch(() => call({ tpm: 100000 }), async (_u, o) => { const b = JSON.parse(o.body); bodies.push(b); return bodies.length === 1 ? reply(400, { error: { message: 'response_format json_schema is not supported' } }) : ok(goodDecision); });
   assert.equal(out.decision.decision, 'LONG'); assert.equal(bodies[0].response_format.type, 'json_schema'); assert.equal(bodies[0].reasoning_effort, 'medium'); assert.equal(bodies[0].reasoning_format, 'hidden');
   assert.equal(bodies[1].response_format.type, 'json_object'); assert.equal(out.meta.level, 'json');
 });
 
-test('analyze: reduce el detalle ante 413 y recupera failed_generation', async () => {
+test('analyze: ante un 413 rehace la consulta más pequeña y recupera failed_generation', async () => {
   A.resetLadder(); const sizes = [];
+  const first = A.planRequest(baseCtx(), { effort: 'medium', limit: 8000, model: 'm' });
   const out = await withFetch(call, async (_u, o) => { const b = JSON.parse(o.body); sizes.push(b.messages[1].content.length); return sizes.length === 1 ? reply(413, { error: { message: 'Request too large for model' } }) : ok(goodDecision); });
-  assert.ok(sizes[1] < sizes[0]); assert.equal(out.meta.detail, 'compact');
+  assert.ok(sizes[1] < sizes[0]); assert.ok(out.meta.fit.rows < first.rows, 'la segunda consulta lleva menos velas');
   A.resetLadder();
   const rec = await withFetch(call, async () => reply(400, { error: { message: 'Failed to generate JSON', code: 'json_validate_failed', failed_generation: JSON.stringify(goodDecision) } }));
   assert.equal(rec.decision.plan.entry, 3645);

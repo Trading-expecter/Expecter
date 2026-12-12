@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const dir = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || process.env.PORT) || 8080;
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
-const FILES = new Set(['index.html', 'styles.css', 'app.js', 'ai.js', 'chart.js', 'config.js', 'engine.js', 'market.js', 'util.js']);
+const FILES = new Set(['index.html', 'styles.css', 'app.js', 'ai.js', 'budget.js', 'chart.js', 'config.js', 'engine.js', 'market.js', 'util.js']);
 
 const server = http.createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

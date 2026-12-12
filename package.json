@@ -1,6 +1,6 @@
 {
   "name": "expecter-ai",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Expecter: la IA analiza las velas de XAUUSD y entrega entrada, stop loss y take profit. El motor obedece.",
   "type": "module",
   "private": true,
@@ -8,6 +8,6 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check config.js && node --check util.js && node --check engine.js && node --check ai.js && node --check market.js && node --check chart.js && node --check app.js && node --check server.js"
+    "check": "node --check config.js && node --check util.js && node --check engine.js && node --check ai.js && node --check budget.js && node --check market.js && node --check chart.js && node --check app.js && node --check server.js"
   }
 }
